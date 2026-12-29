@@ -2,7 +2,6 @@ packages:
   - packages/*
 allowBuilds:
   edgedriver: true
-  esbuild: true
   geckodriver: true
 # webdriverio's @wdio/utils starts the drivers; run this repo's code there instead of the npm copies
 overrides:
