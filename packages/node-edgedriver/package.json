@@ -52,14 +52,14 @@
     "watch": "pnpm run build -- --watch"
   },
   "dependencies": {
-    "@zip.js/zip.js": "^2.24.0",
+    "@zip.js/zip.js": "^2.29.0",
     "decamelize": "^7.0.0",
-    "undici": "^8.12.3"
+    "undici": "^8.14.1"
   },
   "peerDependencies": {
     "@wdio/logger": "^9.29.1 || ^10.0.0"
   },
   "devDependencies": {
-    "@wdio/logger": "^10.1.0"
+    "@wdio/logger": "^10.2.0"
   }
 }

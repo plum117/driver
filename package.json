@@ -26,13 +26,13 @@
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.0",
     "husky": "^9.1.7",
-    "npm-run-all2": "^9.0.4",
-    "oxlint": "^1.91.0",
+    "npm-run-all2": "^9.1.0",
+    "oxlint": "^1.99.0",
     "publint": "^0.3.25",
-    "release-it": "^21.1.2",
+    "release-it": "^21.3.0",
     "rimraf": "^6.1.4",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.0",
-    "webdriverio": "^10.1.0"
+    "webdriverio": "^10.2.0"
   }
 }
