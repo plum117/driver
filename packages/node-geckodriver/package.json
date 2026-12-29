@@ -63,7 +63,7 @@
   "dependencies": {
     "@zip.js/zip.js": "^2.29.0",
     "decamelize": "^7.0.0",
-    "modern-tar": "^0.8.6",
+    "modern-tar": "^0.8.7",
     "undici": "^8.14.1"
   },
   "peerDependencies": {
