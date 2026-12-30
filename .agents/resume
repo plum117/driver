@@ -27,7 +27,7 @@ if [[ ! -d node_modules ]]; then
     exit 1
 fi
 
-for pkg in packages/node-*/; do
+for pkg in packages/node-*/ packages/mobilecli-*/; do
     if [[ ! -d "${pkg}dist" ]]; then
         echo "${pkg}dist missing. Build with: pnpm run build" >&2
         exit 1

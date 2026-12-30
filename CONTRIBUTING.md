@@ -6,12 +6,18 @@ itself belongs upstream: [EdgeWebDriver](https://github.com/MicrosoftEdge/EdgeWe
 [geckodriver](https://github.com/mozilla/geckodriver), or Apple's
 [Feedback Assistant](https://feedbackassistant.apple.com/) for `safaridriver`.
 
+This repo also has the Mobilecli engine: `@wdio/mobilecli-driver` and
+`@wdio/mobilecli-service` run WebdriverIO tests on mobile devices through
+[mobilecli](https://github.com/mobile-next/mobilecli). A bug in mobilecli
+itself belongs in its repo. The docs of the engine are in
+`packages/mobilecli-driver/docs`: change them together with the code.
+
 ## Set up
 
 1. Use the Node.js version in [`.nvmrc`](.nvmrc) (at least the root
    `package.json#engines`), and run `corepack enable` for the pinned pnpm.
 2. Run `pnpm install`, then `pnpm run build`. Rebuild after each `src/` change:
-   the tests and the bins load `packages/node-*/dist`.
+   the tests and the bins load `packages/*/dist`.
 
 ## Test
 

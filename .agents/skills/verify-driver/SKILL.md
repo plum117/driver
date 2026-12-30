@@ -14,7 +14,9 @@ metadata:
 
 A user installs `edgedriver`, `geckodriver` or `safaridriver` from npm, and
 WebdriverIO's `@wdio/utils` calls `download()` and `start()`. Prove the change
-on that same path. `pnpm test` (lint + unit) is the floor, not the proof.
+on that same path. `pnpm test` (lint + unit) is the floor, not the proof. For
+`@wdio/mobilecli-driver` and `@wdio/mobilecli-service`, see
+[The mobilecli packages](#the-mobilecli-packages).
 
 ## Doctor
 
@@ -22,7 +24,7 @@ on that same path. `pnpm test` (lint + unit) is the floor, not the proof.
 .agents/resume   # read-only; non-zero means: run .agents/setup, then resume again
 ```
 
-`e2e` and the bins load `packages/node-*/dist`, so rebuild after every `src/`
+`e2e` and the bins load `packages/*/dist`, so rebuild after every `src/`
 edit (`pnpm run build`).
 
 ## Pick the harness
@@ -38,6 +40,22 @@ Drive every row the change can reach.
 | `exports`, `types`, the CJS entry, `files` / `.npmignore`, `LICENSE` | In the package dir: `pnpm run check:pack` (the file list, the source map references, publint and attw), and the CJS interop test in `pnpm --filter <driver> test` | A green build |
 | A type or export that `@wdio/utils` imports | A webdriverio worktree with `overrides` in its `pnpm-workspace.yaml` on the packed tarballs. There: `pnpm run compile && pnpm run compile:all:core && pnpm -r --filter=@wdio/compiler run build -p @wdio/utils`, then `npx tsc -p packages/wdio-utils/tsconfig.json --noEmit` and `npx vitest --config vitest.config.ts --run packages/wdio-utils` | Type-checking this repo only |
 | `engines`, a dependency major, the TS target | `pnpm test` and the e2e file again under the lowest floor, Node 22.23.4: put `dirname "$(npx -y node@22.23.4 -p process.execPath)"` first on `PATH` | A run on `.nvmrc` (24) only |
+
+## The mobilecli packages
+
+`@wdio/mobilecli-driver` and `@wdio/mobilecli-service` have no e2e test here:
+CI has no emulator or simulator. Unit tests run against a mocked mobilecli
+server, so they do not prove what happens on a device.
+
+| The change affects | Drive | Not the proof |
+|---|---|---|
+| A command, a selector, a wait or a gesture of the driver | A WebdriverIO test on an Android emulator and an iOS simulator, with `automationProtocol: '@wdio/mobilecli-driver'` and a mobilecli server (`mobilecli server start`, or the service). Compare with the same test on Appium when the change is about what Appium returns | A unit test with a mocked `fetch` |
+| The service: the server, the daemon, starting devices, the agent | `wdio run` with `services: ['mobilecli']`, once with the device not running, and once stopped with Ctrl+C: no mobilecli process may be left | A unit test of the launcher |
+| `exports`, `types`, `files` / `.npmignore`, dependencies | `pnpm run check:pack` in the package dir, and the packed tarball installed next to `webdriverio` in an empty project: `remote({ automationProtocol: '@wdio/mobilecli-driver' })` must reach the driver | A green build |
+| `src/support.ts` or the docs | `pnpm --filter @wdio/mobilecli-driver test` (`test:docs`), and for a new page or link the docs build of webdriverio with `docsSha` on your commit | Reading the Markdown |
+
+If no device is at hand, record the command and what is missing instead of
+marking that row verified.
 
 `attw` reports `FalseExportDefault` for `safaridriver`: `require()` of the
 ESM build returns the namespace, which has `default`. A strict `node16` `.cts`

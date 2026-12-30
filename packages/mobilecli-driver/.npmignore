@@ -1,0 +1,10 @@
+tests
+coverage
+*.tgz
+*.tsbuildinfo
+/.*
+/*.mjs
+/tsconfig*.json
+/PLAN.md
+/docs
+/scripts

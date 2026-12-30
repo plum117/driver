@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 // the 7.0.0 / 2.0.0 tarballs shipped without LICENSE; publint and attw don't check the file list
-const required = [
-    'LICENSE', 'README.md', 'package.json',
-    'dist/index.js', 'dist/index.d.ts', 'dist/cjs/index.js', 'dist/cjs/index.d.ts',
-]
+const required = ['LICENSE', 'README.md', 'package.json', 'dist/index.js', 'dist/index.d.ts']
+// an ESM-only package (no `require` export) has no dist/cjs
+if (JSON.parse(readFileSync('package.json', 'utf8')).exports['.'].require) {
+    required.push('dist/cjs/index.js', 'dist/cjs/index.d.ts')
+}
 const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
     encoding: 'utf8',
     shell: process.platform === 'win32',

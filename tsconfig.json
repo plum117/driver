@@ -3,6 +3,8 @@
   "references": [
     { "path": "./packages/node-edgedriver" },
     { "path": "./packages/node-geckodriver" },
-    { "path": "./packages/node-safaridriver" }
+    { "path": "./packages/node-safaridriver" },
+    { "path": "./packages/mobilecli-driver" },
+    { "path": "./packages/mobilecli-service" }
   ]
 }

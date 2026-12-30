@@ -1,0 +1,6 @@
+{
+  "extends": "../../.release-it.json",
+  "git": {
+    "tagName": "@wdio/mobilecli-service@${version}"
+  }
+}

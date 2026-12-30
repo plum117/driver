@@ -11,7 +11,7 @@ exception: it only points here, it doesn't hold its own copy of these rules.
 
 ## Repo map
 
-pnpm workspace, no lerna/nx. The three driver packages are independent —
+pnpm workspace, no lerna/nx. The three browser driver packages are independent —
 no shared dependencies between them, no monorepo-wide version to keep in sync:
 
 ```
@@ -19,11 +19,22 @@ packages/node-edgedriver     Edge driver binary manager    → npm: edgedriver
 packages/node-geckodriver    Firefox driver binary manager → npm: geckodriver
 packages/node-safaridriver   Safari driver manager         → npm: safaridriver
 packages/e2e                 real-browser e2e tests for all three
+packages/mobilecli-driver    Mobilecli engine: WebdriverIO commands on mobile devices through mobilecli → npm: @wdio/mobilecli-driver
+packages/mobilecli-service   starts the mobilecli server for a test run → npm: @wdio/mobilecli-service
 scripts/                     shared build helpers (e.g. copy-cjs-pkg.mjs)
 ```
 
-Each driver package has its own `.release-it.json`, `package.json` version,
+Each published package has its own `.release-it.json`, `package.json` version,
 and `.npmignore`.
+
+The two mobilecli packages differ from the browser drivers: they are scoped,
+ESM-only (no `dist/cjs`), type-checked with `strict`, and they do not download
+or start a driver binary. WebdriverIO loads the driver through
+`automationProtocol: '@wdio/mobilecli-driver'`. The service imports the driver,
+so build the driver first (`pnpm run build` does). The user docs of the engine
+are in `packages/mobilecli-driver/docs`, and webdriver.io shows them from
+there: change them in the same pull request as the driver.
+`packages/mobilecli-driver/PLAN.md` has the design and what is still open.
 
 ## Setup
 
@@ -31,7 +42,7 @@ Node from [`.nvmrc`](.nvmrc) (24), pnpm pinned in `package.json#packageManager`.
 
 ```sh
 .agents/setup    # install + build, then stamp HEAD; re-run after HEAD moves
-.agents/resume   # read-only: Node, pnpm, packages/node-*/dist and the stamp are current
+.agents/resume   # read-only: Node, pnpm, packages/*/dist and the stamp are current
 ```
 
 `.agents/setup` runs `pnpm install --frozen-lockfile` and `pnpm run build`
@@ -47,9 +58,11 @@ package. Prefer the smallest proof:
 
 | Change | Run |
 |---|---|
-| One driver package | `pnpm --filter <pkg> test` (that package's lint + unit) — `<pkg>` is the npm name (`edgedriver`, `geckodriver`, `safaridriver`, `e2e`), not the `packages/node-*` directory name |
+| One package | `pnpm --filter <pkg> test` (that package's lint + unit) — `<pkg>` is the npm name (`edgedriver`, `geckodriver`, `safaridriver`, `@wdio/mobilecli-driver`, `@wdio/mobilecli-service`, `e2e`), not the directory name |
 | Root config, `scripts/`, or more than one package | `pnpm run test:lint`, then `pnpm test` |
 | Driver launch / real browser behavior | `pnpm run test:e2e` — needs real Edge/Firefox/Safari installed; headless, on macOS/Linux/Windows in CI |
+| `packages/mobilecli-driver/src/support.ts` | `pnpm --filter @wdio/mobilecli-driver run docs:generate`, then that package's test: its `test:docs` step fails when `docs/support.json` or the table in `docs/commands.md` is out of date |
+| What the mobilecli packages do on a device | No e2e here: CI has no emulator or simulator. A run on a device, see the [verify-driver](.agents/skills/verify-driver/SKILL.md) skill |
 
 These runs keep the code healthy. To prove that a feature or fix works, follow
 the [verify-driver](.agents/skills/verify-driver/SKILL.md) skill before you
@@ -64,10 +77,11 @@ either with `--no-verify`.
 
 | Path | Changed by |
 |---|---|
-| `packages/node-*/dist/` | `pnpm run build` |
+| `packages/*/dist/` | `pnpm run build` |
 | `pnpm-lock.yaml` | `pnpm install` / `pnpm update` |
-| `version` in `packages/node-*/package.json` | the release workflow (release-it); a recovery PR may only set it back to the version npm already has, after a run published without pushing its bump |
+| `version` in `packages/*/package.json` | the release workflow (release-it); a recovery PR may only set it back to the version npm already has, after a run published without pushing its bump |
 | `packages/node-geckodriver/CHANGELOG.md` | nothing: frozen history; release notes live in GitHub releases |
+| `packages/mobilecli-driver/docs/support.json`, and the table between the `supported-commands` lines in `docs/commands.md` | `pnpm --filter @wdio/mobilecli-driver run docs:generate`, from `src/support.ts` |
 
 ## CI
 

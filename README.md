@@ -1,6 +1,8 @@
-# WebdriverIO Browser Drivers Monorepo
+# WebdriverIO Drivers Monorepo
 
 This monorepo contains Node.js wrappers for managing browser driver binaries ([Geckodriver](https://github.com/webdriverio/driver/blob/main/packages/node-geckodriver/README.md), [Edgedriver](https://github.com/webdriverio/driver/blob/main/packages/node-edgedriver/README.md), and [Safaridriver](https://github.com/webdriverio/driver/blob/main/packages/node-safaridriver/README.md)). These packages facilitate downloading, starting, and managing driver server processes for [WebdriverIO](https://webdriver.io) and other test automation frameworks.
+
+It also has the Mobilecli engine, which runs WebdriverIO tests on Android and iOS through [mobilecli](https://github.com/mobile-next/mobilecli): the [driver](https://github.com/webdriverio/driver/blob/main/packages/mobilecli-driver/README.md) and the [service](https://github.com/webdriverio/driver/blob/main/packages/mobilecli-service/README.md) that starts its server. See [Mobilecli engine](#mobilecli-engine-beta).
 
 ---
 
@@ -11,12 +13,14 @@ This monorepo contains Node.js wrappers for managing browser driver binaries ([G
 | `geckodriver` | Firefox | Wrapper for Mozilla's Geckodriver | [![npm](https://img.shields.io/npm/v/geckodriver.svg)](https://www.npmjs.com/package/geckodriver) |
 | `edgedriver` | Microsoft Edge | Wrapper for Microsoft Edge Driver | [![npm](https://img.shields.io/npm/v/edgedriver.svg)](https://www.npmjs.com/package/edgedriver) |
 | `safaridriver` | Safari | Wrapper for macOS `safaridriver` binary | [![npm](https://img.shields.io/npm/v/safaridriver.svg)](https://www.npmjs.com/package/safaridriver) |
+| `@wdio/mobilecli-driver` | Android and iOS apps | The Mobilecli engine: WebdriverIO commands through mobilecli (beta) | [![npm](https://img.shields.io/npm/v/@wdio/mobilecli-driver.svg)](https://www.npmjs.com/package/@wdio/mobilecli-driver) |
+| `@wdio/mobilecli-service` | Android and iOS apps | Starts the mobilecli server for a test run (beta) | [![npm](https://img.shields.io/npm/v/@wdio/mobilecli-service.svg)](https://www.npmjs.com/package/@wdio/mobilecli-service) |
 
 ---
 
 ## Compatibility
 
-WebdriverIO installs the driver packages it needs through `@wdio/utils`. If you only use WebdriverIO, you do not install them yourself.
+WebdriverIO installs the browser driver packages it needs through `@wdio/utils`. If you only use WebdriverIO, you do not install them yourself. The Mobilecli engine is not part of that: you install it yourself, see [Mobilecli engine](#mobilecli-engine-beta).
 
 | WebdriverIO | `geckodriver` | `edgedriver` | `safaridriver` | Node.js | `@wdio/logger` |
 | --- | --- | --- | --- | --- | --- |
@@ -39,6 +43,30 @@ From geckodriver 8 and edgedriver 8, `@wdio/logger` is a peer dependency, so the
 - On Windows, `EDGEDRIVER_AUTO_INSTALL` and `GECKODRIVER_AUTO_INSTALL` now download the driver during the install; before, the install always skipped the download there.
 - `findEdgePath()` on Windows returns `undefined` when Edge is not installed, as on macOS and Linux; it threw.
 - `spawnOpts` is a new option of `edgedriver` and `safaridriver`. The rest of the API, the CLI and the options did not change.
+
+---
+
+## Mobilecli engine (beta)
+
+`@wdio/mobilecli-driver` runs your WebdriverIO tests on Android and iOS through [mobilecli](https://github.com/mobile-next/mobilecli), next to Appium. You keep the WebdriverIO API and the testrunner, and only the `automationProtocol` in your config changes. `@wdio/mobilecli-service` starts the mobilecli server for a test run, and the emulator or simulator when it is not running.
+
+```sh
+npm install --save-dev @wdio/mobilecli-driver @wdio/mobilecli-service mobilecli
+```
+
+```ts
+// wdio.conf.ts
+export const config: WebdriverIO.Config = {
+    // ...
+    automationProtocol: '@wdio/mobilecli-driver',
+    services: ['mobilecli'],
+    capabilities: [{ platformName: 'Android', 'mobilecli:udid': 'Pixel_8_API_35' }]
+}
+```
+
+Both packages need WebdriverIO 10 and the Node.js versions of the table above. mobilecli is a separate tool with its own license ([FSL-1.1-ALv2](https://github.com/mobile-next/mobilecli/blob/main/LICENSE)): the packages do not install it or depend on it.
+
+The guide is on [webdriver.io](https://webdriver.io/docs/mobile-testing/mobilecli), and its source is in [`packages/mobilecli-driver/docs`](https://github.com/webdriverio/driver/tree/main/packages/mobilecli-driver/docs). The rest of this page is about the browser drivers.
 
 ---
 

@@ -36,7 +36,7 @@ need_build=0
 if [[ ! -d node_modules ]]; then
     need_install=1
 fi
-for pkg in packages/node-*/; do
+for pkg in packages/node-*/ packages/mobilecli-*/; do
     if [[ ! -d "${pkg}dist" ]]; then
         need_build=1
     fi

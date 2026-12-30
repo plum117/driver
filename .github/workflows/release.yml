@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       driver:
-        description: 'Which driver to release ("all" only releases packages changed since their last tag; picking one forces its release)'
+        description: 'Which package to release ("all" only releases packages changed since their last tag; picking one forces its release)'
         required: true
         type: choice
         default: "all"
@@ -13,6 +13,8 @@ on:
           - edgedriver
           - geckodriver
           - safaridriver
+          - mobilecli-driver
+          - mobilecli-service
       releaseType:
         description: "Release type - major, minor or patch"
         required: true
@@ -112,15 +114,22 @@ jobs:
           fetch-tags: true
       - id: set
         # driver=all: auto-detect which packages changed since their last release tag
-        # and only release those (a package with no prior tag is always included).
+        # and only release those (a browser driver with no prior tag is always included).
         # A specific driver is an explicit choice, so it's always released ("force").
+        # The mobilecli packages are scoped (@wdio/<name>) and their folder has no "node-" prefix.
+        # The driver comes before the service, which has it as a peer dependency.
         run: |
+          dir_of() { case "$1" in mobilecli-*) echo "packages/$1" ;; *) echo "packages/node-$1" ;; esac; }
+          tag_of() { case "$1" in mobilecli-*) echo "@wdio/$1" ;; *) echo "$1" ;; esac; }
           if [ "${{ inputs.driver }}" = "all" ]; then
             packages=()
-            for name in edgedriver geckodriver safaridriver; do
-              dir="packages/node-${name}"
-              last_tag=$(git tag -l "${name}@*" --sort=-v:refname | head -n1)
-              if [ -z "$last_tag" ]; then
+            for name in edgedriver geckodriver safaridriver mobilecli-driver mobilecli-service; do
+              dir=$(dir_of "$name")
+              last_tag=$(git tag -l "$(tag_of "$name")@*" --sort=-v:refname | head -n1)
+              if [ -z "$last_tag" ] && [ "$name" != "${name#mobilecli-}" ]; then
+                # else a release of a browser driver would also publish these for the first time
+                echo "$name: not released yet, skipping: pick it by name for its first release"
+              elif [ -z "$last_tag" ]; then
                 echo "$name: no previous release tag, including"
                 packages+=("$dir")
               elif ! git diff --quiet "$last_tag"..HEAD -- "$dir"; then
@@ -137,7 +146,7 @@ jobs:
             fi
             echo "packages=$packages_json" >> "$GITHUB_OUTPUT"
           else
-            echo 'packages=["packages/node-${{ inputs.driver }}"]' >> "$GITHUB_OUTPUT"
+            echo "packages=[\"$(dir_of "${{ inputs.driver }}")\"]" >> "$GITHUB_OUTPUT"
           fi
 
   release:
@@ -180,7 +189,8 @@ jobs:
       - name: Install Dependencies
         run: pnpm ci
       - name: Build
-        run: pnpm --filter "./${{ matrix.package }}" run build
+        # with its workspace dependencies: the service is built against the types of the driver
+        run: pnpm --filter "./${{ matrix.package }}..." run build
       - name: Push as wdio-bot
         # wdio-bot can bypass the main ruleset, GITHUB_TOKEN can't; set only now so
         # dependency install scripts and the build never see the token

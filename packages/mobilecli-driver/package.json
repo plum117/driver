@@ -1,0 +1,56 @@
+{
+  "name": "@wdio/mobilecli-driver",
+  "version": "0.0.0",
+  "description": "A WebdriverIO driver that runs WebdriverIO commands on mobile devices through mobilecli",
+  "author": "Wim Selles <wim@wswebcreation.nl>",
+  "homepage": "https://github.com/webdriverio/driver/tree/main/packages/mobilecli-driver#readme",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/webdriverio/driver.git",
+    "directory": "packages/mobilecli-driver"
+  },
+  "keywords": [
+    "webdriver",
+    "wdio",
+    "wdio-driver",
+    "mobilecli",
+    "mobile"
+  ],
+  "bugs": {
+    "url": "https://github.com/webdriverio/driver/issues"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b .",
+    "clean": "rimraf ./dist ./tsconfig.tsbuildinfo",
+    "test": "run-s build test:*",
+    "test:lint": "oxlint .",
+    "test:typecheck": "tsc -p tsconfig.test.json",
+    "test:unit": "vitest run --coverage",
+    "test:docs": "node scripts/generate-docs.mjs --check",
+    "check:pack": "node ../../scripts/check-pack.mjs && publint && attw --pack . --profile esm-only",
+    "watch": "pnpm run build -- --watch",
+    "docs:generate": "pnpm run build && node scripts/generate-docs.mjs"
+  },
+  "dependencies": {
+    "@wdio/logger": "^10.2.0",
+    "@wdio/protocols": "^10.2.0",
+    "@wdio/types": "^10.2.0",
+    "@wdio/utils": "^10.2.0",
+    "webdriver": "^10.2.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
