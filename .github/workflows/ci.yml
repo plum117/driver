@@ -7,6 +7,8 @@ on:
     tags:
       - v[0-9]+.[0-9]+.[0-9]+*
   pull_request:
+  # Prepare Release starts this on the version PR branch: a PR opened with GITHUB_TOKEN starts no workflow.
+  workflow_dispatch:
 
 # one run per ref; newer push cancels the older one
 concurrency:
@@ -19,8 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest, ubuntu-latest, windows-latest]
-        # push runs the engines floor of each line; PRs test the latest Node 24 only, for fast feedback
-        node: ${{ github.event_name == 'pull_request' && fromJson('[24]') || fromJson('["22.23.4", "24.22.1", "26.12.1"]') }}
+        # push runs the engines floor of each line; PRs (and version PRs) test the latest Node 24 only, for fast feedback
+        node: ${{ github.event_name != 'push' && fromJson('[24]') || fromJson('["22.23.4", "24.22.1", "26.12.1"]') }}
         # The org has only 5 macOS runners: Node 22 runs on Linux and Windows only.
         exclude:
           - os: macos-latest
