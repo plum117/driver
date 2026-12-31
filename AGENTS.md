@@ -79,7 +79,7 @@ either with `--no-verify`.
 |---|---|
 | `packages/*/dist/` | `pnpm run build` |
 | `pnpm-lock.yaml` | `pnpm install` / `pnpm update` |
-| `version` in `packages/*/package.json` | the release workflow (release-it); a recovery PR may only set it back to the version npm already has, after a run published without pushing its bump |
+| `version` in `packages/*/package.json` | the version PR of "Prepare Release"; its merge publishes that version |
 | `packages/node-geckodriver/CHANGELOG.md` | nothing: frozen history; release notes live in GitHub releases |
 | `packages/mobilecli-driver/docs/support.json`, and the table between the `supported-commands` lines in `docs/commands.md` | `pnpm --filter @wdio/mobilecli-driver run docs:generate`, from `src/support.ts` |
 
@@ -93,8 +93,30 @@ after the merge: check that run.
 
 ## Releases
 
-Manual, via the "Manual NPM Publish" workflow
-([release.yml](.github/workflows/release.yml)), never on merge. Follow the
+Two workflows, and no step pushes a commit to `main`, so no bot token or
+GitHub App is needed:
+
+1. "Prepare Release"
+   ([prepare-release.yml](.github/workflows/prepare-release.yml)), started by
+   hand, bumps the `package.json` of each selected package and opens a version PR
+   (body from [release-pr-body.md](.github/release-pr-body.md)). A PR that
+   `GITHUB_TOKEN` opens starts no workflow, so it starts `ci.yml` itself with
+   `workflow_dispatch`.
+2. "NPM Publish" ([release.yml](.github/workflows/release.yml)) starts on the
+   merge, on that exact commit, and releases each package whose version this
+   commit changed and that has no `<driver>@<version>` tag yet
+   (`@wdio/mobilecli-driver@<version>` and `@wdio/mobilecli-service@<version>`
+   for the mobilecli packages). A package that the commit adds is not
+   released. It waits for
+   one approval of the `release` environment (`project-publishers`), then
+   publishes with npm trusted publishing, tags, and creates the GitHub
+   release. The publish job uses the `npm` environment (only `main`, no
+   reviewers). Keep the file name: the npm trusted publisher of each package
+   is bound to `release.yml`. When an npm owner also sets the environment
+   `npm` there, only this job on `main` can publish.
+
+Each publish step skips itself when it is already done, so "Re-run failed
+jobs" is the recovery. Follow the
 [driver-release](.agents/skills/driver-release/SKILL.md) skill.
 
 ## Working agreement

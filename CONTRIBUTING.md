@@ -37,6 +37,6 @@ macOS, Safari.
 
 `main` holds the driver majors that WebdriverIO 10 uses (see
 [Compatibility](README.md#compatibility)). Members of the
-`webdriverio/project-publishers` team release with the "Manual NPM Publish"
-workflow; the [driver-release skill](.agents/skills/driver-release/SKILL.md)
+`webdriverio/project-publishers` team release with the "Prepare Release"
+workflow and approve the "NPM Publish" run; the [driver-release skill](.agents/skills/driver-release/SKILL.md)
 has the steps.
