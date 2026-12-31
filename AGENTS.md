@@ -84,7 +84,8 @@ GitHub App is needed:
 
 1. "Prepare Release"
    ([prepare-release.yml](.github/workflows/prepare-release.yml)), started by
-   hand, bumps `packages/node-<driver>/package.json` and opens a version PR
+   hand and approved in the `release` environment, bumps
+   `packages/node-<driver>/package.json` and opens a version PR
    (body from [release-pr-body.md](.github/release-pr-body.md)). A PR that
    `GITHUB_TOKEN` opens starts no workflow, so it starts `ci.yml` itself with
    `workflow_dispatch`.

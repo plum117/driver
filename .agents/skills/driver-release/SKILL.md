@@ -47,6 +47,8 @@ WebdriverIO log file.
 
 1. Run "Prepare Release" with the chosen `releaseType`, and `driver: all`
    (only packages changed since their last tag) or one driver.
+   It waits for a release approval, the same as "NPM Publish": click
+   **Review deployments** on the run. A release needs 2 approvals.
 2. In the version PR, read the versions and the release notes preview. To
    stop, close the PR and delete its branch; nothing is published.
 3. If a `feat`, `fix` or breaking PR merges on `main` before the version PR,
