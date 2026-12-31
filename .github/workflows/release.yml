@@ -96,11 +96,27 @@ jobs:
       PKG: ${{ matrix.package }}
       DIR: packages/node-${{ matrix.package }}
     steps:
+      - name: Check the approval
+        id: approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Before the publish: if the release environment lost its reviewers, the approve job ran with no approval.
+        run: |
+          approvers=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
+            --jq '[.[] | select(.state == "approved") | .user.login] | unique | map("@" + .) | join(", ")')
+          if [ -z "$approvers" ]; then
+            echo "::error::Nobody approved the release environment for this run. Check its required reviewers, then re-run all jobs."
+            exit 1
+          fi
+          echo "Approved by $approvers"
+          echo "approvers=$approvers" >> "$GITHUB_OUTPUT"
       - name: Clone Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # release-it reads the previous tag for the release notes
           fetch-tags: true
+          # Only the tag push gets the token, so install, build and release-it code cannot read it from .git/config.
+          persist-credentials: false
       - name: Setup PNPM
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Setup Node Version
@@ -134,7 +150,6 @@ jobs:
       - name: Publish to npm
         env:
           VERSION: ${{ steps.notes.outputs.version }}
-          NPM_CONFIG_PROVENANCE: true
         run: |
           # Only E404 means "not published": another error (network, registry) must not start a second publish.
           if published=$(npm view "$PKG@$VERSION" version 2>"$RUNNER_TEMP/npm-view.log"); then
@@ -148,13 +163,15 @@ jobs:
             exit 1
           fi
           cd "$DIR"
-          pnpm publish --access public --no-git-checks
+          # --provenance: pnpm ignores NPM_CONFIG_*, and without the flag it publishes with no provenance when that step fails
+          pnpm publish --access public --no-git-checks --provenance
       - name: Tag
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.notes.outputs.version }}
           ACTOR: ${{ github.actor }}
           ACTOR_ID: ${{ github.actor_id }}
+          APPROVERS: ${{ steps.approval.outputs.approvers }}
         run: |
           tag="$PKG@$VERSION"
           existing=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
@@ -165,12 +182,12 @@ jobs:
             echo "::error::$tag already points to $existing, not to $GITHUB_SHA."
             exit 1
           fi
-          approvers=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
-            --jq '[.[].user.login] | unique | map("@" + .) | join(", ")')
           git config user.name "$ACTOR"
           git config user.email "${ACTOR_ID}+${ACTOR}@users.noreply.github.com"
-          git tag -a "$tag" -m "$PKG $VERSION" -m "Merged by @$ACTOR, approved by ${approvers:-nobody}." "$GITHUB_SHA"
-          git push origin "refs/tags/$tag"
+          git tag -a "$tag" -m "$PKG $VERSION" -m "Merged by @$ACTOR, approved by $APPROVERS." "$GITHUB_SHA"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "refs/tags/$tag"
       - name: GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}

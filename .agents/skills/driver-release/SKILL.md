@@ -38,9 +38,10 @@ WebdriverIO log file.
 ## 2. Check before the run
 
 - `main` is green on every CI job, including the push-only rows on the `engines` floors (22.23.4, 24.22.1, 26.12.1).
-- No `release/*` PR is open, and each `package.json` version has its
-  `<driver>@<version>` tag. "Prepare Release" stops if not: approve or re-run
-  the waiting "NPM Publish" run first.
+- Each `package.json` version has its `<driver>@<version>` tag. "Prepare
+  Release" stops if not: approve or re-run the waiting "NPM Publish" run first.
+- A run while its version PR is open updates that PR (it selects and bumps
+  from the current `main` again); it does not open a second one.
 
 ## 3. Prepare, review, merge
 
@@ -48,7 +49,9 @@ WebdriverIO log file.
    (only packages changed since their last tag) or one driver.
 2. In the version PR, read the versions and the release notes preview. To
    stop, close the PR and delete its branch; nothing is published.
-3. Squash merge it when the `build (<os>, 24)` checks pass.
+3. If a `feat`, `fix` or breaking PR merges on `main` before the version PR,
+   run "Prepare Release" again to update it.
+4. Squash merge it when the `build (<os>, 24)` checks pass.
 
 ## 4. Approve, then check
 
