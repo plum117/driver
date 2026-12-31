@@ -1,20 +1,24 @@
 ---
 name: driver-release
 description: >-
-  Release edgedriver, geckodriver or safaridriver to npm with the "Manual NPM
-  Publish" workflow, and follow up in webdriverio. Use when picking a release
-  type, preparing or checking a release, or when a fix must reach WebdriverIO 9.
+  Release edgedriver, geckodriver or safaridriver to npm with "Prepare
+  Release", the version PR and "NPM Publish", and follow up in webdriverio.
+  Use when picking a release type, preparing, approving or checking a release,
+  or when a fix must reach WebdriverIO 9.
 metadata:
   internal: true
 ---
 
 # Release a driver package
 
-The workflow ([release.yml](../../../.github/workflows/release.yml)) runs
-release-it per package: it bumps `package.json`, publishes with npm trusted
-publishing (OIDC), commits the bump to `main` as `wdio-bot`, tags
-`<driver>@<version>`, and creates the GitHub release. Publishing from a laptop
-with `npm publish` bypasses provenance; release through the workflow only.
+"Prepare Release"
+([prepare-release.yml](../../../.github/workflows/prepare-release.yml)) bumps
+`package.json` and opens a version PR. Its merge starts "NPM Publish"
+([release.yml](../../../.github/workflows/release.yml)), which waits for a
+`release` approval, then publishes with npm trusted publishing (OIDC), tags
+`<driver>@<version>` on the merge commit, and creates the GitHub release.
+Publishing from a laptop with `npm publish` bypasses provenance; release
+through the workflows only.
 
 ## 1. Pick the release type
 
@@ -34,26 +38,31 @@ WebdriverIO log file.
 ## 2. Check before the run
 
 - `main` is green on every CI job, including the push-only rows on the `engines` floors (22.23.4, 24.22.1, 26.12.1).
-- Each `package.json` version equals `npm view <driver> version`. If not, a
-  previous run published without pushing its bump: open a recovery PR that
-  sets each version to the npm one (the exception in AGENTS.md "Do not
-  hand-edit"), or release-it computes a version that already exists.
+- No `release/*` PR is open, and each `package.json` version has its
+  `<driver>@<version>` tag. "Prepare Release" stops if not: approve or re-run
+  the waiting "NPM Publish" run first.
 
-## 3. Dry run, then release
+## 3. Prepare, review, merge
 
-1. Run the workflow with `dryRun: yes`, the chosen `releaseType`, and
-   `driver: all` (only packages changed since their last tag) or one driver.
-2. The `preflight` job must pass: it proves `WDIO_BOT_GITHUB_TOKEN` can push to
-   `main`. In the release-it log, read the computed version of each package.
-3. Run it again with `dryRun: no`.
+1. Run "Prepare Release" with the chosen `releaseType`, and `driver: all`
+   (only packages changed since their last tag) or one driver.
+2. In the version PR, read the versions and the release notes preview. To
+   stop, close the PR and delete its branch; nothing is published.
+3. Squash merge it when the `build (<os>, 24)` checks pass.
 
-## 4. Check after the run
+## 4. Approve, then check
+
+1. In the newest "NPM Publish" run, click **Review deployments**, select
+   `release`, and approve. Only a `project-publishers` member can approve.
+2. If a job fails, click **Re-run failed jobs**: each step skips itself when
+   it is already done.
 
 For each released package:
 
-- `npm view <driver>@<version> version engines peerDependencies`
-- `git fetch --tags && git log -1 --format=%s <driver>@<version>` names the
-  release commit, and that commit is on `main`.
+- `npm view <driver>@<version> version engines peerDependencies`, and the
+  npm page shows provenance.
+- `git fetch --tags && git rev-parse <driver>@<version>^{commit}` is the
+  merge commit of the version PR.
 - The GitHub release exists. A `feat!` commit puts a "BREAKING CHANGES" section
   in it: edit the text so a user can act on it.
 
