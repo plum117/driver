@@ -1,6 +1,7 @@
 import logger from '@wdio/logger'
 import { ELEMENT_KEY } from 'webdriver'
 
+import { getScreenshotOptions } from './commands/saveScreenshot.js'
 import { PACKAGE_NAME, SUPPORTED_STRATEGIES } from './constants.js'
 import { ElementError, type Observation } from './elements.js'
 import { findNodes, isNodeEnabled, isNodeOnScreen, isNodeVisible, toTreeSelector, type DumpResult, type TreeNode } from './tree.js'
@@ -264,6 +265,7 @@ export const STILL_SCREEN_WINDOW = 300
 export async function waitForStillScreen (session: Session) {
     if (session.device.platform === 'android') {
         await dumpUI(session)
+        session.lastDump!.still = true
         return
     }
     const deadline = Date.now() + STILL_SCREEN_TIMEOUT
@@ -277,9 +279,73 @@ export async function waitForStillScreen (session: Session) {
             layout = next
             stillSince = Date.now()
         } else if (Date.now() - stillSince >= STILL_SCREEN_WINDOW) {
+            session.lastDump!.still = true
             return
         }
     }
+}
+
+/**
+ * Whether a screenshot waits until the screen holds still: the option
+ * `stillScreenshots` of the command that runs now, else the setting
+ */
+export function isStillScreenshot (session: Session) {
+    return getScreenshotOptions(session)?.stillScreenshots ?? session.settings.stillScreenshots
+}
+
+/**
+ * Whether the screenshot of an element scrolls it fully into view first:
+ * the option `scrollIntoViewScreenshots` of the command that runs now, else
+ * the setting
+ */
+export function isScrollIntoViewScreenshot (session: Session) {
+    return getScreenshotOptions(session)?.scrollIntoViewScreenshots ?? session.settings.scrollIntoViewScreenshots
+}
+
+/**
+ * Wait until the screen holds still, see `waitForStillScreen`, unless the
+ * last look already showed that and the driver did nothing on the screen
+ * since: every action forgets the look, a new look (a find) replaces it.
+ * So a screenshot right after `swipe()`, which waited at its end, costs
+ * no look.
+ */
+export async function waitForStillScreenIfNeeded (session: Session) {
+    if (!session.lastDump?.still) {
+        await waitForStillScreen(session)
+    }
+}
+
+/**
+ * A screenshot of the screen as a PNG (`device.screenshot`), base64 without
+ * the `data:image/...;base64,` that mobilecli puts in front of it, as
+ * WebDriver returns it. With `clip` only that part of the screen, in points
+ * on iOS and in pixels on Android, as the `rect` of an element: mobilecli
+ * maps it to the pixels of the image and leaves out what is outside the
+ * screen. mobilecli only takes whole numbers, so the part is rounded out to
+ * whole points or pixels.
+ * The options of the `saveScreenshot()` that runs now change the image:
+ * `format` and `quality` make it a JPEG, `scale` and `maxSize` make it
+ * smaller, and `clip` is the part of the screen when the caller has none,
+ * see `parseScreenshotOptions`.
+ * It does not change the screen, so the driver keeps what it saw of it.
+ * Mobilewright: `screen.screenshot()`, and `locator.screenshot()` with a `clip`
+ */
+export async function captureScreen (session: Session, clip?: TreeNode['rect']) {
+    const { clip: givenClip, ...image } = getScreenshotOptions(session)?.image ?? { format: 'png' }
+    const params: Record<string, unknown> = { deviceId: session.device.id, ...image }
+    clip ??= givenClip
+    if (clip) {
+        const left = Math.floor(clip.x)
+        const top = Math.floor(clip.y)
+        params.clip = {
+            x: left,
+            y: top,
+            width: Math.ceil(clip.x + clip.width) - left,
+            height: Math.ceil(clip.y + clip.height) - top
+        }
+    }
+    const { data } = await session.rpc.call<{ data: string }>('device.screenshot', params)
+    return data.slice(data.indexOf(',') + 1)
 }
 
 type Check = 'visible' | 'onScreen' | 'actionable' | 'inView'

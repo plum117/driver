@@ -69,7 +69,7 @@ async function scrollTo (
     maxScrolls: number,
     direction: Direction,
     scrollableElementId?: string,
-    options: Pick<ScrollIntoViewOptions, 'stopAtEnd' | 'deadline' | 'progress'> = {}
+    options: Pick<ScrollIntoViewOptions, 'stopAtEnd' | 'fullyVisible' | 'deadline' | 'progress'> = {}
 ): Promise<ScrollResult> {
     const progress = options.progress ?? { swipes: 0, outOfTime: false }
     try {
@@ -159,6 +159,55 @@ async function getScreenScrollArea (session: Session) {
 }
 
 /**
+ * Whether a part of an element that is on the screen may be cut off, from
+ * the last look, without a new one, and the id of the element it scrolls
+ * in, as `findScrollParent`. The part that counts is the one in its nearest
+ * parent that scrolls and on the screen:
+ * - On iOS the UI tree has the whole frame of an element: it is cut off
+ *   when it sticks out of that part, and does not cover it.
+ * - On Android the UI tree has only the part of an element that is visible,
+ *   so the driver can not tell. It may be cut off when it touches one edge
+ *   of that part, and not the edge across from it: then
+ *   `device.io.scrollUntil` with `fullyVisible` tells, which knows the whole
+ *   size on the device. An element that touches both edges covers the part.
+ * A point or pixel of tolerance, as frames are not always whole.
+ */
+export async function findCutOff (session: Session, node: TreeNode): Promise<{ cutOff: boolean, scrollParentId?: string }> {
+    const tree = session.lastDump?.tree
+    const parents = (tree && findPath(tree, node))?.slice(0, -1) ?? []
+    const scrollParent = [...parents].reverse().find(scrolls)
+    const screen = await getScreenSize(session)
+    const area = scrollParent?.rect ?? { x: 0, y: 0, ...screen }
+    const left = Math.max(0, area.x)
+    const top = Math.max(0, area.y)
+    const right = Math.min(screen.width, area.x + area.width)
+    const bottom = Math.min(screen.height, area.y + area.height)
+    const { x, y, width, height } = node.rect
+    const ios = session.device.platform === 'ios'
+    const cutOff = isCutOff(x, x + width, left, right, ios) || isCutOff(y, y + height, top, bottom, ios)
+    const parent = scrollParent ?? parents[0]
+    if (!cutOff || !tree || !parent) {
+        return { cutOff }
+    }
+    // as the last look saw it, so the swipes read its place without a new look
+    const scrollParentId = registerNode(session, tree, parent)
+    session.elements.observe(scrollParentId, parent, session.settings.stabilityWindow, session.lastDump!.at)
+    return { cutOff, scrollParentId }
+}
+
+/**
+ * whether an element may be cut off on one axis, see `findCutOff`
+ */
+function isCutOff (start: number, end: number, clipStart: number, clipEnd: number, wholeFrame: boolean) {
+    const atStart = start <= clipStart + 1
+    const atEnd = end >= clipEnd - 1
+    if (atStart && atEnd) {
+        return false
+    }
+    return wholeFrame ? start < clipStart - 1 || end > clipEnd + 1 : atStart || atEnd
+}
+
+/**
  * the elements from the top of the tree down to a node, the node last
  */
 function findPath (nodes: TreeNode[], target: TreeNode): TreeNode[] | undefined {
@@ -208,11 +257,19 @@ export async function mobileScrollToElement (session: Session, params: ScriptPar
  * Swipe until an element is on the screen, as XCTest scrolls an element
  * into view: toward it, in its nearest parent that scrolls, at most
  * `MAX_SCROLLS_TO_ELEMENT` times. For `mobile: scrollToElement` and for
- * `click()` of an element that is scrolled away on iOS.
+ * `click()` of an element that is scrolled away on iOS. With `fullyVisible`
+ * it swipes on until the whole element is on the screen, also one that is
+ * partly on it, see `scrollIntoView`. `scrollParentId` is the element it
+ * scrolls in when the driver knows it already, which saves a look.
  * @return whether the element is on the screen, see `scrollTo`
  */
-export async function scrollToVisible (session: Session, elementId: string) {
-    return scrollTo(session, elementId, MAX_SCROLLS_TO_ELEMENT, 'up', await findScrollParent(session, elementId))
+export async function scrollToVisible (
+    session: Session,
+    elementId: string,
+    { fullyVisible, scrollParentId }: Pick<ScrollIntoViewOptions, 'fullyVisible'> & { scrollParentId?: string } = {}
+) {
+    return scrollTo(session, elementId, MAX_SCROLLS_TO_ELEMENT, 'up', scrollParentId ?? await findScrollParent(session, elementId),
+        fullyVisible ? { fullyVisible } : {})
 }
 
 /**

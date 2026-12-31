@@ -142,7 +142,7 @@ export class RpcClient {
         /**
          * `device.io.picker.set` answers with the value of the wheel
          */
-        log.debug('RPC RESULT', method, mask ? SENSITIVE_DATA_REPLACER : body.result)
+        log.debug('RPC RESULT', method, mask ? SENSITIVE_DATA_REPLACER : shortenResult(body.result))
         return body.result as T
     }
 
@@ -206,6 +206,18 @@ function maskParams (params: Record<string, unknown>) {
     return Object.fromEntries(Object.entries(params).map(([name, value]) => (
         [name, TYPED_PARAMS.includes(name) ? SENSITIVE_DATA_REPLACER : value]
     )))
+}
+
+/**
+ * A result as the log shows it: the image of `device.screenshot` (`data`,
+ * some 100 kB to 1 MB) is cut to its first 61 characters, as the
+ * `webdriver` package logs a screenshot.
+ */
+export function shortenResult (result: unknown) {
+    if (typeof result === 'object' && result !== null && 'data' in result && typeof result.data === 'string' && result.data.length > 64) {
+        return { ...result, data: `${result.data.slice(0, 61)}...` }
+    }
+    return result
 }
 
 /**

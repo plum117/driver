@@ -228,7 +228,7 @@ Installing, starting or stopping an app during a test is not supported yet. Star
 
 ## Settings
 
-The capability `mobilecli:options` changes how long the engine waits, how it reads the screen and how fast it types. Every setting is optional. All values are in milliseconds, except `maxSearchesPerScreen` and `typingFrequency`.
+The capability `mobilecli:options` changes how long the engine waits, how it reads the screen and how fast it types. Every setting is optional. All values are in milliseconds, except `maxSearchesPerScreen`, `typingFrequency`, `stillScreenshots` and `scrollIntoViewScreenshots`.
 
 ```ts title="wdio.conf.ts"
 export const config: WebdriverIO.Config = {
@@ -256,8 +256,10 @@ export const config: WebdriverIO.Config = {
 | `keyboardTimeout` | 60000 | How long `hideKeyboard()` can take. |
 | `installTimeout` | 190000 | How long installing the app of `mobilecli:app` can take. |
 | `appLaunchTimeout` | 20000 | How long the session waits until the app of `mobilecli:app` is in the foreground, see [Apps](#apps). |
+| `stillScreenshots` | `false` | Whether a screenshot first waits until the screen holds still, `true` or `false`. Turn it on when screenshots show a screen that is still moving after a tap. The option `stillScreenshots` of `saveScreenshot()` wins over it, see [Screenshots](./writing-tests.md#screenshots). |
+| `scrollIntoViewScreenshots` | `true` | Whether the screenshot of an element first scrolls the element fully into view, as the WebDriver protocol says, `true` or `false`. Turn it off to take the part of the element that is on the screen without a swipe, as UiAutomator2 does. The option `scrollIntoViewScreenshots` of `$(selector).saveScreenshot()` wins over it, see [Screenshots](./writing-tests.md#screenshots). |
 
-A setting that the engine does not know, or a value that is not a number of 0 or more, stops the session from starting. For `typingFrequency` the value has to be a whole number of 1 or more.
+A setting that the engine does not know, or a value that is not a number of 0 or more, stops the session from starting. For `typingFrequency` the value has to be a whole number of 1 or more, and for `stillScreenshots` and `scrollIntoViewScreenshots` `true` or `false`.
 
 ## Sessions
 

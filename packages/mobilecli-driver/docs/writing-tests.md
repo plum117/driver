@@ -385,6 +385,110 @@ Booleans are the strings `'true'` and `'false'`. A value that the element does n
 
 Other attributes fail. `hittable`, `accessible`, `traits`, `index`, `minValue` and `maxValue` on iOS are not in the UI tree of mobilecli: XCUITest reads them with an extra call for every element. On Android, `checkable`, `focusable`, `long-clickable`, `package`, `password`, `scrollable` and `displayed` need mobilecli 1.0.30 or later. `rect` on iOS can be 1 or 2 points smaller than with Appium.
 
+## Screenshots
+
+`browser.saveScreenshot()` saves a PNG of the whole screen, and `$(selector).saveScreenshot()` a PNG of the element, which the engine first scrolls fully into view, as the WebDriver protocol says. `browser.takeScreenshot()` returns the screen as base64, `browser.takeElementScreenshot(elementId)` the element:
+
+```ts
+await browser.saveScreenshot('./screenshots/home.png')
+await $('~WebdriverIO logo').saveScreenshot('./screenshots/logo.png')
+```
+
+A screenshot shows the screen as it is, as with Appium. Right after a tap, the screen can still be moving: a new screen slides in, or a list scrolls on. If your screenshots show that, for example in visual tests, turn on the setting `stillScreenshots`:
+
+```ts title="wdio.conf.ts"
+export const config: WebdriverIO.Config = {
+    // ...
+    capabilities: [{
+        platformName: 'iOS',
+        'mobilecli:options': {
+            stillScreenshots: true
+        }
+    }]
+}
+```
+
+To wait for one screenshot only, or to not wait for one while the setting is on, give `saveScreenshot()` the option `stillScreenshots`. It wins over the setting:
+
+```ts
+await browser.saveScreenshot('./screenshots/home.png', { stillScreenshots: true })
+const logo = await $('~WebdriverIO logo')
+await logo.saveScreenshot('./screenshots/logo.png', { stillScreenshots: true })
+```
+
+In TypeScript, the options of an element need the element itself, as above: `$('~WebdriverIO logo').saveScreenshot(path, { stillScreenshots: true })` works, but its types do not have the option. With Appium, `$(selector).saveScreenshot()` ignores the options, but `browser.saveScreenshot()` fails on any option. `browser.takeScreenshot()` and `browser.takeElementScreenshot()` take no options: they follow the setting.
+
+With the wait, a screenshot first waits until the screen holds still: on iOS until every element stays at its place for 300 ms, on Android until the UI is quiet, which mobilecli waits for when it reads the screen. A screen with an animation that never stops is taken after 2 seconds. The wait costs about 0.4 seconds on iOS and a read of the screen on Android. It is skipped when the last read of the screen already showed it holding still and nothing was done on the screen since, as right after `swipe()`, which waits for that itself.
+
+The element screenshot waits until the element is visible, see [Waiting and timeouts](./waiting.md).
+
+The element screenshot differs per tool when the element is not fully on the screen. The engine follows the WebDriver protocol, which scrolls the element into view first, also where XCUITest and UiAutomator2 do not:
+
+| | Mobilecli engine | Appium |
+|---|---|---|
+| A part of the element is on the screen | The engine swipes in its list until the whole element is on the screen, waits until the screen holds still, and takes it | Android: that part. iOS: an image of the whole element, black where it is not on the screen |
+| On iOS, the element is scrolled away | The engine swipes it onto the screen the same way, and takes it | An image of the whole element, all black |
+
+The swipes cost time: about 1 to 3 seconds for a card of a carousel, which first swipes back once. An element that is larger than its list, or that the list can not bring in further, is taken as far as it is on the screen. On Android the UI tree only has the part of an element that is visible, so for an element that touches one edge of its list, mobilecli checks on the device whether a part is cut off, which takes about 15 ms when it is not. With a mobilecli that does not have this yet (`fullyVisible` of `device.io.scrollUntil`), an element that is partly on the screen is taken as that part, and the swipes for an element that is scrolled away stop once a part of it is on the screen.
+
+On Android an element that is scrolled away is not in the UI tree, so WebdriverIO does not find it, as with Appium. Scroll to it first with [`scrollIntoView()`](#swipe-and-scroll).
+
+To take an element as it is on the screen, without the swipes, turn off the setting `scrollIntoViewScreenshots`. The screenshot is then the part of the element that is on the screen, as UiAutomator2 takes it, and an element that is scrolled away on iOS fails the command:
+
+```ts title="wdio.conf.ts"
+export const config: WebdriverIO.Config = {
+    // ...
+    capabilities: [{
+        platformName: 'iOS',
+        'mobilecli:options': {
+            scrollIntoViewScreenshots: false
+        }
+    }]
+}
+```
+
+The option `scrollIntoViewScreenshots` of `$(selector).saveScreenshot()` wins over the setting, for one screenshot, as `stillScreenshots` does:
+
+```ts
+const card = await $('~Carousel card 2')
+await card.saveScreenshot('./screenshots/card.png', { scrollIntoViewScreenshots: false })
+```
+
+`browser.saveScreenshot()` fails on the option, as a screenshot of the screen does not scroll. `browser.takeElementScreenshot()` follows the setting.
+
+### Image options
+
+With Appium, `saveScreenshot()` only saves a PNG of the full size. The engine also takes the options that mobilecli has for the image:
+
+| Option | Value | Description |
+|---|---|---|
+| `format` | `'png'`, `'jpeg'` or `'jpg'` | The image format. Without it the file extension says so: `.png`, or `.jpg` or `.jpeg` for a JPEG. The extension has to be the one of the format. |
+| `quality` | 1 to 100, default 90 | The quality of a JPEG. Not for a PNG. |
+| `scale` | above 0 up to 1, default 1 | How much smaller the image is than the screen: `0.5` is half the width and half the height. |
+| `maxSize` | pixels, default 0 (no limit) | The longest side of the image, with the same shape. It wins over `scale`. |
+| `clip` | `{ x, y, width, height }` | The part of the screen to take, in points on iOS and in pixels on Android, as `getLocation()` and `getSize()` of an element. Only for `browser.saveScreenshot()`. |
+
+```ts
+// a JPEG, as the file extension says
+await browser.saveScreenshot('./screenshots/home.jpg', { quality: 60 })
+// half the size
+await browser.saveScreenshot('./screenshots/home-small.png', { scale: 0.5 })
+// the top part of the screen
+await browser.saveScreenshot('./screenshots/header.png', { clip: { x: 0, y: 0, width: 402, height: 120 } })
+// an element as a small JPEG
+const logo = await $('~WebdriverIO logo')
+await logo.saveScreenshot('./screenshots/logo.jpg', { quality: 60, maxSize: 400 })
+```
+
+A smaller image or a JPEG is a smaller file, which helps when a run saves many screenshots. For visual tests keep the PNG of the full size: a JPEG changes pixels.
+
+`browser.takeScreenshot()` and `browser.takeElementScreenshot()` always return a PNG of the full size, as the WebDriver protocol says. The option `fullPage` fails: it is for browsers. A test with these options does not run with Appium, which takes no options for `saveScreenshot()`.
+
+### Not supported
+
+- A screenshot of another display than the main one, which `mobile: screenshots` of UiAutomator2 takes with `displayId`. mobilecli takes the main display only.
+- `mobile: viewportScreenshot` of Appium, the screen without the status bar. Use `clip` of `browser.saveScreenshot()` for a part of the screen.
+
 ## Page source
 
 `browser.getPageSource()` returns the UI tree as mobilecli gives it, as a JSON string. It is not the XML that Appium returns:

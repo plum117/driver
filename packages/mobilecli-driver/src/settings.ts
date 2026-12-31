@@ -4,6 +4,11 @@ import type { Session, Settings, WaitOptions } from './types.js'
 
 const SETTING_NAMES = ['actionTimeout', 'pollInterval', ...Object.keys(DEFAULT_SETTINGS), 'typingFrequency']
 
+/**
+ * the settings that are a switch, `true` or `false`
+ */
+const SWITCHES = ['stillScreenshots', 'scrollIntoViewScreenshots']
+
 function isTime (value: unknown): value is number {
     return typeof value === 'number' && Number.isFinite(value) && value >= 0
 }
@@ -18,8 +23,8 @@ function isFrequency (value: unknown): value is number {
 /**
  * The settings of a session: the capability `mobilecli:options` on top of
  * the defaults. A setting that the driver does not know, or that is not a
- * time (`typingFrequency`: not a speed), fails the session, so that a typo
- * does not go unseen.
+ * time (`typingFrequency`: not a speed, `stillScreenshots` and
+ * `scrollIntoViewScreenshots`: not `true` or `false`), fails the session, so that a typo does not go unseen.
  */
 export function getSettings (capabilities: WebdriverIO.Capabilities = {}): Settings {
     const options: MobilecliOptions = capabilities['mobilecli:options'] ?? {}
@@ -34,7 +39,11 @@ export function getSettings (capabilities: WebdriverIO.Capabilities = {}): Setti
                 `${PACKAGE_NAME} knows: ${SETTING_NAMES.join(', ')}.`
             )
         }
-        if (name === 'typingFrequency') {
+        if (SWITCHES.includes(name)) {
+            if (typeof value !== 'boolean') {
+                throw new Error(`The setting "${name}" of the capability "mobilecli:options" has to be true or false, got: ${JSON.stringify(value)}`)
+            }
+        } else if (name === 'typingFrequency') {
             if (!isFrequency(value)) {
                 throw new Error(`The setting "typingFrequency" of the capability "mobilecli:options" has to be a whole number of 1 or more, got: ${JSON.stringify(value)}`)
             }

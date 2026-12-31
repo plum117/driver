@@ -101,6 +101,10 @@ export interface ScreenDump {
      * the selectors that were searched in it, and how often
      */
     served: Map<string, number>
+    /**
+     * whether it showed a screen that holds still, see `waitForStillScreen`
+     */
+    still?: boolean
 }
 
 /**
@@ -152,6 +156,10 @@ export interface Session {
      */
     lastDump?: ScreenDump
     /**
+     * the command that runs now and those before it, see `runAlone`
+     */
+    commandQueue?: Promise<void>
+    /**
      * the version of the mobilecli server, once a command asked for it, see
      * `checkAttributeSupport`
      */
@@ -168,3 +176,27 @@ export interface Session {
 }
 
 export type Options = Capabilities.RemoteConfig
+
+/**
+ * what `device.screenshot` of mobilecli takes for the image, from the
+ * options of `saveScreenshot()`, see `parseScreenshotOptions`
+ */
+export interface ScreenshotImage {
+    format: 'png' | 'jpeg'
+    quality?: number
+    scale?: number
+    maxSize?: number
+    clip?: TreeNode['rect']
+}
+
+/**
+ * the options of the `saveScreenshot()` that runs now
+ */
+export interface ScreenshotRun {
+    stillScreenshots?: boolean
+    scrollIntoViewScreenshots?: boolean
+    /**
+     * `undefined` for a plain PNG
+     */
+    image?: ScreenshotImage
+}

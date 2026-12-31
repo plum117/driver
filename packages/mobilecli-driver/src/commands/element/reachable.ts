@@ -8,15 +8,19 @@ import type { Session } from '../../types.js'
  * scrolls an element into view before it uses it: toward the element, in
  * its nearest parent that scrolls, at most `MAX_SCROLLS_TO_ELEMENT` times,
  * see `scrollToVisible`. Fails when the swipes do not bring it there.
+ * With `fullyVisible` it swipes on until the whole element is on the screen,
+ * also one that is partly on it, see `scrollToVisible`.
+ * @return the swipes that were made
  */
-async function swipeOntoScreen (session: Session, elementId: string) {
-    const result = await scrollToVisible(session, elementId)
+export async function swipeOntoScreen (session: Session, elementId: string, options: Parameters<typeof scrollToVisible>[2] = {}) {
+    const result = await scrollToVisible(session, elementId, options)
     if (!result.found) {
         const { using, value } = session.elements.getQuery(elementId)
         throw new Error(`Element with the selector "${value}" (${using}): element found but not on the screen, and ` + (result.outOfTime
             ? `${result.swipes} swipes did not bring it there before the test timeout of ${session.testTimeout}ms`
             : `${MAX_SCROLLS_TO_ELEMENT} swipes did not bring it there`))
     }
+    return result.swipes
 }
 
 /**

@@ -191,6 +191,16 @@ describe('scrollIntoView', () => {
             })
         })
 
+        it('asks to swipe on until the whole element is on the screen with fullyVisible, and takes the element as found when it can not be', async () => {
+            for (const whole of [true, false]) {
+                const { session, element, scrollUntilCalls } = setup(() => ({ found: true, scrolls: 3, endReached: !whole, matches: 1, fullyVisible: whole }))
+
+                await expect(scrollIntoView(session, element, { fullyVisible: true })).resolves.toBeUndefined()
+
+                expect(scrollUntilCalls()[0]).toMatchObject({ fullyVisible: true })
+            }
+        })
+
         it('scrolls up for a direction that is undefined, as WebdriverIO does', async () => {
             const { session, element, scrollUntilCalls } = setup()
 

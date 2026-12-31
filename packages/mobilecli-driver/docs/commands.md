@@ -10,7 +10,7 @@ The Mobilecli engine is in beta and supports a part of the WebdriverIO API. This
 The command "<name>" is not supported by @wdio/mobilecli-driver
 ```
 
-The name in that message is the protocol command that WebdriverIO sent, which can differ from the command in your test. For example `browser.saveScreenshot()` reports `takeScreenshot`.
+The name in that message is the protocol command that WebdriverIO sent, which can differ from the command in your test. For example `$(selector).isSelected()` reports `isElementSelected`.
 
 ## Supported
 
@@ -47,6 +47,10 @@ The name in that message is the protocol command that WebdriverIO sent, which ca
 | [`browser.hideKeyboard()`](https://webdriver.io/docs/api/appium#hidekeyboard) | Takes no strategy. |
 | [`browser.isKeyboardShown()`](https://webdriver.io/docs/api/appium#iskeyboardshown) |  |
 | [`browser.getPageSource()`](https://webdriver.io/docs/api/webdriver#getpagesource) | Returns JSON, not XML. |
+| [`browser.saveScreenshot()`](https://webdriver.io/docs/api/browser/saveScreenshot) | A PNG of the whole screen. With the option or the setting `stillScreenshots` it first waits until the screen holds still, see [Screenshots](./writing-tests.md#screenshots). The options `format`, `quality`, `scale`, `maxSize` and `clip` make it a JPEG, a smaller image or a part of the screen, which Appium does not have. |
+| [`$(selector).saveScreenshot()`](https://webdriver.io/docs/api/element/saveScreenshot) | A PNG of the element, which is first scrolled fully into view, as the WebDriver protocol says, also where Appium does not scroll. It waits until the element is visible, and with the option or the setting `stillScreenshots` until the screen holds still. With the option or the setting `scrollIntoViewScreenshots` off it takes the part on the screen without a swipe, see [Screenshots](./writing-tests.md#screenshots). The options `format`, `quality`, `scale` and `maxSize` make it a JPEG or a smaller image. |
+| [`browser.takeScreenshot()`](https://webdriver.io/docs/api/webdriver#takescreenshot) | The PNG of `browser.saveScreenshot()` as base64, see [Screenshots](./writing-tests.md#screenshots). |
+| [`browser.takeElementScreenshot(elementId)`](https://webdriver.io/docs/api/webdriver#takeelementscreenshot) | The PNG of `$(selector).saveScreenshot()` as base64, see [Screenshots](./writing-tests.md#screenshots). |
 | [`browser.setTimeout()`](https://webdriver.io/docs/api/browser/setTimeout) | Only `implicit`, which sets the timeout of the engine, see [Timeouts](./waiting.md#timeouts). |
 
 <!-- supported-commands:end -->
@@ -74,7 +78,7 @@ These work with [Appium](https://webdriver.io/docs/appium) and are not built for
 | Area | Examples |
 |---|---|
 | Selectors | XPath, `-ios predicate string`, `-ios class chain`, chained `$('~list').$('~item')` |
-| Screen | `takeScreenshot()`, `saveScreenshot()`, orientation |
+| Screen | Orientation, screen recording |
 | Apps during a test | `launchApp()`, `closeApp()`, installing or stopping an app. To start an app, use [`mobilecli:app`](./configuration.md#apps). |
 | Hybrid apps | `getContexts()`, `switchContext()`, webviews |
 | Sessions | `browser.reloadSession()`, attaching to a running session |

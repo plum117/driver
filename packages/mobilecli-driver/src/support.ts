@@ -27,6 +27,7 @@ export const SUPPORTED_PROTOCOL_COMMANDS: readonly string[] = [
     'performActions',
     'releaseActions',
     'setTimeouts',
+    'takeScreenshot',
     'elementClear',
     'elementClick',
     'elementSendKeys',
@@ -35,7 +36,8 @@ export const SUPPORTED_PROTOCOL_COMMANDS: readonly string[] = [
     'getElementRect',
     'getElementText',
     'isElementDisplayed',
-    'isElementEnabled'
+    'isElementEnabled',
+    'takeElementScreenshot'
 ]
 
 /**
@@ -233,6 +235,27 @@ export const SUPPORTED_COMMANDS: readonly SupportedCommand[] = [
         scope: 'webdriver',
         command: 'getPageSource',
         note: 'Returns JSON, not XML.'
+    },
+    {
+        scope: 'browser',
+        command: 'saveScreenshot',
+        note: 'A PNG of the whole screen. With the option or the setting `stillScreenshots` it first waits until the screen holds still, see [Screenshots](/docs/mobile-testing/mobilecli/writing-tests#screenshots). The options `format`, `quality`, `scale`, `maxSize` and `clip` make it a JPEG, a smaller image or a part of the screen, which Appium does not have.'
+    },
+    {
+        scope: 'element',
+        command: 'saveScreenshot',
+        note: 'A PNG of the element, which is first scrolled fully into view, as the WebDriver protocol says, also where Appium does not scroll. It waits until the element is visible, and with the option or the setting `stillScreenshots` until the screen holds still. With the option or the setting `scrollIntoViewScreenshots` off it takes the part on the screen without a swipe, see [Screenshots](/docs/mobile-testing/mobilecli/writing-tests#screenshots). The options `format`, `quality`, `scale` and `maxSize` make it a JPEG or a smaller image.'
+    },
+    {
+        scope: 'webdriver',
+        command: 'takeScreenshot',
+        note: 'The PNG of `browser.saveScreenshot()` as base64, see [Screenshots](/docs/mobile-testing/mobilecli/writing-tests#screenshots).'
+    },
+    {
+        scope: 'webdriver',
+        command: 'takeElementScreenshot',
+        usage: 'browser.takeElementScreenshot(elementId)',
+        note: 'The PNG of `$(selector).saveScreenshot()` as base64, see [Screenshots](/docs/mobile-testing/mobilecli/writing-tests#screenshots).'
     },
     {
         scope: 'browser',

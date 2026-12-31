@@ -50,7 +50,8 @@ export const SUPPORTED_STRATEGIES = ['accessibility id', 'id', 'class name'] as 
  * setting does. `actionTimeout` and `pollInterval` are not here: without
  * them the driver uses `waitforTimeout` and `waitforInterval` of
  * WebdriverIO, see `getWaitOptions`. Neither is `typingFrequency`: without
- * it mobilecli picks the speed, see `textParams`.
+ * it mobilecli picks the speed, see `textParams`. `stillScreenshots` and
+ * `scrollIntoViewScreenshots` are a switch, not a time.
  */
 export const DEFAULT_SETTINGS = {
     /**
@@ -93,7 +94,19 @@ export const DEFAULT_SETTINGS = {
      * How long the driver waits until the app of `mobilecli:app` is in the
      * foreground after it was started, as in Mobilewright
      */
-    appLaunchTimeout: 20000
+    appLaunchTimeout: 20000,
+    /**
+     * Whether a screenshot waits until the screen holds still, see
+     * `waitForStillScreenIfNeeded`. Off, as with Appium: a screenshot
+     * shows the screen as it is.
+     */
+    stillScreenshots: false,
+    /**
+     * Whether the screenshot of an element scrolls it fully into view first,
+     * see `takeElementScreenshot`. On, as the WebDriver spec says, where
+     * XCUITest and UiAutomator2 do not scroll.
+     */
+    scrollIntoViewScreenshots: true
 }
 
 /**

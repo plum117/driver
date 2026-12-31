@@ -25,6 +25,16 @@ export interface ScrollIntoViewOptions extends Pick<SwipeOptions, 'direction' | 
      */
     stopAtEnd?: boolean
     /**
+     * Not an option of WebdriverIO: swipe until the whole element is in the
+     * scrollable element and on the screen, or no swipe moves it further,
+     * also an element that is displayed already, as WebDriver scrolls an
+     * element into view. For `takeElementScreenshot`, which takes what is on
+     * the screen. Only with `device.io.scrollUntil` of a mobilecli that knows
+     * `fullyVisible`; otherwise the swipes stop at the first part on the
+     * screen, and an element that is displayed is not swiped.
+     */
+    fullyVisible?: boolean
+    /**
      * Not an option of WebdriverIO: the time, of `Date.now()`, after which
      * no swipe starts anymore. By default `getDeadline` of the start of the
      * command; `mobile: scrollBackTo` gives one for both its passes.
@@ -100,6 +110,11 @@ interface ScrollUntilResult {
     endReached?: boolean
     noScrollArea?: boolean
     timedOut?: boolean
+    /**
+     * with `fullyVisible`: whether the whole element is in the area. A
+     * mobilecli that does not know `fullyVisible` leaves it out.
+     */
+    fullyVisible?: boolean
 }
 
 /**
@@ -166,7 +181,7 @@ export function isScrollLimitError (error: unknown) {
  */
 export async function scrollIntoView (session: Session, element: ScrollElement, options?: ScrollIntoViewOptions | boolean) {
     const {
-        maxScrolls, direction: optionDirection, duration, percent, scrollableElement, stopAtEnd,
+        maxScrolls, direction: optionDirection, duration, percent, scrollableElement, stopAtEnd, fullyVisible,
         deadline = getDeadline(session), progress = { swipes: 0, outOfTime: false }
     } = {
         ...DEFAULT_OPTIONS,
@@ -182,11 +197,17 @@ export async function scrollIntoView (session: Session, element: ScrollElement, 
     let looked = false
     if (maxScrolls > 0) {
         session.elements.forgetSearch()
-        if (await isDisplayed(element)) {
+        /**
+         * With `fullyVisible` mobilecli tells whether all of it is on the
+         * screen. An element without an id still needs the first look, which
+         * gives the selector to swipe to.
+         */
+        const firstLook = !fullyVisible || !element.elementId
+        if (firstLook && await isDisplayed(element) && !fullyVisible) {
             return
         }
         const askedBefore = session.unsupportedMethods?.has(SCROLL_UNTIL)
-        const found = await scrollUntil(session, element, { maxScrolls, direction, duration, percent, scrollableElement, stopAtEnd, deadline, progress })
+        const found = await scrollUntil(session, element, { maxScrolls, direction, duration, percent, scrollableElement, stopAtEnd, fullyVisible, deadline, progress })
         if (found) {
             return
         }
@@ -275,7 +296,8 @@ await elem.scrollIntoView({
  * the screen.
  * With `stopAtEnd` it also stops once a swipe did not move the list, and
  * with `deadline` when there is no time left: a call gets at most the time
- * that is left.
+ * that is left. With `fullyVisible` mobilecli swipes on until the whole
+ * element is on the screen.
  * @return whether the element came onto the screen, `undefined` if mobilecli
  *         can not do it (an older version, a device without it) or the
  *         driver does not know the selector
@@ -285,7 +307,7 @@ await elem.scrollIntoView({
 async function scrollUntil (
     session: Session,
     element: ScrollElement,
-    { maxScrolls, direction, duration, percent, scrollableElement, stopAtEnd, deadline, progress }: Required<Pick<ScrollIntoViewOptions, 'maxScrolls' | 'direction'>> & ScrollIntoViewOptions
+    { maxScrolls, direction, duration, percent, scrollableElement, stopAtEnd, fullyVisible, deadline, progress }: Required<Pick<ScrollIntoViewOptions, 'maxScrolls' | 'direction'>> & ScrollIntoViewOptions
 ): Promise<boolean | undefined> {
     const query = getQuery(session, element)
     if (!query || session.unsupportedMethods?.has(SCROLL_UNTIL)) {
@@ -320,6 +342,7 @@ async function scrollUntil (
                 ...(swipeDuration ? { duration: swipeDuration } : {}),
                 ...(area ? { area } : {}),
                 ...(stopAtEnd ? { stopAtEnd } : {}),
+                ...(fullyVisible ? { fullyVisible } : {}),
                 timeout
             }, timeout + SCROLL_UNTIL_CALL_MARGIN) as ScrollUntilResult
         } catch (error) {
@@ -340,6 +363,9 @@ async function scrollUntil (
             progress.swipes += made
         }
         if (result.found) {
+            if (fullyVisible && result.fullyVisible === false) {
+                log.info('The element is on the screen, but not all of it: it is larger than the scrollable element, or the swipes did not move it further')
+            }
             return true
         }
         if (stopAtEnd && result.endReached) {

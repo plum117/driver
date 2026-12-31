@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+
 import logger, { SENSITIVE_DATA_REPLACER } from '@wdio/logger'
 import { commandCallStructure } from '@wdio/utils'
 import { CommandRuntimeOptions } from 'webdriver'
@@ -19,6 +21,7 @@ import { getWindowHandle } from './browser/getWindowHandle.js'
 import { performActions } from './browser/performActions.js'
 import { releaseActions } from './browser/releaseActions.js'
 import { setTimeouts } from './browser/setTimeouts.js'
+import { takeScreenshot } from './browser/takeScreenshot.js'
 import { elementClear } from './element/elementClear.js'
 import { elementClick } from './element/elementClick.js'
 import { elementSendKeys } from './element/elementSendKeys.js'
@@ -29,11 +32,13 @@ import { getElementText } from './element/getElementText.js'
 import { isElementDisplayed } from './element/isElementDisplayed.js'
 import { isElementEnabled } from './element/isElementEnabled.js'
 import { setElementValue } from './element/setElementValue.js'
+import { takeElementScreenshot } from './element/takeElementScreenshot.js'
 import { keys } from './mobile/keys.js'
 import { pinch, zoom, type PinchAndZoomOptions } from './mobile/pinch.js'
 import { scrollIntoView, type ScrollIntoViewOptions } from './mobile/scrollIntoView.js'
 import { swipe, type SwipeOptions } from './mobile/swipe.js'
 import { doubleClickElement, tapElement, type TapOptions } from './mobile/tap.js'
+import { parseScreenshotOptions, saveImage, withScreenshotOptions } from './saveScreenshot.js'
 
 const log = logger(PACKAGE_NAME)
 
@@ -50,12 +55,18 @@ interface Client {
  */
 interface ApiElement extends Client {
     elementId: string
+    takeElementScreenshot (elementId: string): Promise<string>
     click (): Promise<void>
     waitForExist (): Promise<unknown>
     isDisplayed (): Promise<boolean>
 }
 
 type ApiCommand = (this: ApiElement, original: unknown, ...args: unknown[]) => Promise<unknown>
+
+/**
+ * the command of WebdriverIO that a replaced command can call
+ */
+type Original = (...args: unknown[]) => Promise<unknown>
 
 type BrowserApiCommand = (this: Client, original: unknown, ...args: never[]) => Promise<unknown>
 
@@ -92,6 +103,13 @@ interface CommandClient {
  *   `device.io.gesture`, see `pinchElement`. WebdriverIO sends them as an
  *   Appium script (`mobile: pinch`, `mobile: pinchCloseGesture`,
  *   `mobile: pinchOpenGesture`).
+ * - `$(selector).saveScreenshot(filepath, options)` is the one of
+ *   WebdriverIO, with the options `stillScreenshots` and
+ *   `scrollIntoViewScreenshots`, which win over the settings, and the
+ *   options of `device.screenshot` for the image (`format`, `quality`,
+ *   `scale`, `maxSize`), see `parseScreenshotOptions`. An image that is
+ *   not a plain PNG is saved by the driver, see `saveImage`: WebdriverIO
+ *   only saves a `.png` there.
  */
 export function getApiCommands (session: Session): Record<string, ApiCommand> {
     const fill = wrapCommand(session, 'setElementValue', setElementValue)
@@ -139,14 +157,27 @@ export function getApiCommands (session: Session): Record<string, ApiCommand> {
         scrollIntoView (_original, options?: ScrollIntoViewOptions | boolean) {
             return scrollIntoView(session, this, options)
         },
-        pinch (_original, options?: PinchAndZoomOptions) {
+        async pinch (_original, options?: PinchAndZoomOptions) {
+            await findFirst(this)
             return pinchCommand.call(this, options)
         },
-        zoom (_original, options?: PinchAndZoomOptions) {
+        async zoom (_original, options?: PinchAndZoomOptions) {
+            await findFirst(this)
             return zoomCommand.call(this, options)
         },
-        doubleClick () {
+        async doubleClick () {
+            await findFirst(this)
             return doubleClickCommand.call(this)
+        },
+        async saveScreenshot (original, filepath, options) {
+            const run = parseScreenshotOptions(filepath, options, true)
+            // a replaced command does not get the wait of WebdriverIO for an element that is not there yet
+            if (!this.elementId) {
+                await this.waitForExist()
+            }
+            return withScreenshotOptions(session, run, () => run.image
+                ? saveImage(filepath as string, () => this.takeElementScreenshot(this.elementId))
+                : (original as Original).call(this, filepath))
         }
     }
 }
@@ -157,6 +188,13 @@ export function getApiCommands (session: Session): Record<string, ApiCommand> {
  * that WebdriverIO sends. `performActions` stays for `browser.action()`.
  * - `browser.swipe()`, and with it `scrollIntoView()`, is one
  *   `device.io.swipe`, see `swipe`.
+ * - `browser.saveScreenshot(filepath, options)` is the one of WebdriverIO,
+ *   with the option `stillScreenshots`, which wins over the setting, and
+ *   the options of `device.screenshot` for the image (`format`, `quality`,
+ *   `scale`, `maxSize`, `clip`), see `parseScreenshotOptions`. WebdriverIO
+ *   takes no options without BiDi, and neither does Appium, so the driver
+ *   saves an image that is not a plain PNG itself, see `saveImage`
+ *   (decided on 2026-12-31). `fullPage` fails: it is for browsers.
  */
 export function getBrowserApiCommands (session: Session): Record<string, BrowserApiCommand> {
     /**
@@ -170,11 +208,28 @@ export function getBrowserApiCommands (session: Session): Record<string, Browser
     })
 
     return {
-        swipe (_original, options?: SwipeOptions) {
+        async swipe (_original, options?: SwipeOptions) {
+            /**
+             * found before the swipe has its turn, see `findFirst`. Not
+             * with `from` and `to`, which win over the element: such a
+             * swipe does not need it, so it does not wait for it either
+             */
+            const needsElement = !(options?.from && options?.to)
+            const scrollableElement = needsElement ? await options?.scrollableElement : undefined
+            if (scrollableElement) {
+                await findFirst(scrollableElement)
+                return swipeCommand.call(this, { ...options, scrollableElement })
+            }
             return swipeCommand.call(this, options)
         },
         keys (_original, value?: unknown) {
             return keysCommand.call(this, value)
+        },
+        async saveScreenshot (original, filepath: never, options?: never) {
+            const run = parseScreenshotOptions(filepath, options)
+            return withScreenshotOptions(session, run, () => run.image
+                ? saveImage(filepath, () => (this as unknown as { takeScreenshot: () => Promise<string> }).takeScreenshot())
+                : (original as Original).call(this, filepath))
         }
     }
 }
@@ -221,7 +276,8 @@ export const BROWSER_COMMANDS: Record<string, Command> = {
     isKeyboardShown,
     performActions,
     releaseActions,
-    setTimeouts
+    setTimeouts,
+    takeScreenshot
 }
 
 export const ELEMENT_COMMANDS: Record<string, Command> = {
@@ -233,7 +289,8 @@ export const ELEMENT_COMMANDS: Record<string, Command> = {
     getElementRect,
     getElementText,
     isElementDisplayed,
-    isElementEnabled
+    isElementEnabled,
+    takeElementScreenshot
 }
 
 /**
@@ -313,29 +370,82 @@ export function getShownArgs (name: string, args: unknown[]) {
 }
 
 /**
- * Log a command and tell the listeners of the client about it, the way the
- * `webdriver` package does. Reporters and services listen to these events.
+ * The result of a command as the log shows it: a screenshot is cut to its
+ * first 61 characters, the same as the `webdriver` package does it. The
+ * listeners of the client get the whole result.
+ */
+export function getLoggedResult (name: string, value: unknown) {
+    return /screenshot|recording/i.test(name) && typeof value === 'string' && value.length > 64
+        ? `${value.slice(0, 61)}...`
+        : value
+}
+
+/**
+ * Find an element that WebdriverIO did not look for yet, before the command
+ * of the driver that needs it has its turn, see `runAlone`. An element of
+ * `$(selector)` is looked for when it is first awaited, in the async context
+ * of the test that made it: inside the command that runs, that look would
+ * wait for its turn behind that command, and the session would hang.
+ */
+async function findFirst (element: { elementId?: string, waitForExist: () => Promise<unknown> }) {
+    if (!element.elementId) {
+        await element.waitForExist()
+    }
+}
+
+/**
+ * the sessions that the code that runs now has a command of, see `runAlone`
+ */
+const running = new AsyncLocalStorage<Set<Session>>()
+
+/**
+ * Run a command of a session when the ones before it are done, as an Appium
+ * server does it. A command looks at the screen, moves it and looks again,
+ * so two at the same time (`Promise.all`) would cross: the screenshot of an
+ * element would be cut out at the place from before the swipe of the other.
+ * A command that is a part of the one that runs (a command of the client in
+ * a replaced command, or in a command hook of WebdriverIO that runs for
+ * it) does not wait for it, as that would hang the session.
+ */
+function runAlone<T> (session: Session, command: () => Promise<T>): Promise<T> {
+    const held = running.getStore()
+    if (held?.has(session)) {
+        return command()
+    }
+    const result = (session.commandQueue ?? Promise.resolve())
+        .then(() => running.run(new Set(held).add(session), command))
+    // the next one also runs after one that failed
+    session.commandQueue = result.then(() => {}, () => {})
+    return result
+}
+
+/**
+ * Run a command alone, see `runAlone`, log it and tell the listeners of the
+ * client about it, the way the `webdriver` package does. Reporters and
+ * services listen to these events.
  */
 function wrapCommand (session: Session, name: string, command: Command) {
-    return async function (this: Client, ...args: unknown[]) {
-        const shownArgs = getShownArgs(name, args)
-        const event = { command: name, method: 'POST', endpoint: session.rpc.url, body: { args: shownArgs } }
+    return function (this: Client, ...args: unknown[]) {
+        return runAlone(session, async () => {
+            const shownArgs = getShownArgs(name, args)
+            const event = { command: name, method: 'POST', endpoint: session.rpc.url, body: { args: shownArgs } }
 
-        try {
-            if (session.ended) {
-                throw new Error(`Can not run "${name}": the session ${session.id} has ended`)
+            try {
+                if (session.ended) {
+                    throw new Error(`Can not run "${name}": the session ${session.id} has ended`)
+                }
+
+                session.wait = getWaitOptions(session, this.options)
+                log.info('COMMAND', commandCallStructure(name, shownArgs))
+                this.emit('command', event)
+                const value = await command.call(this, session, ...args as never[])
+                log.info('RESULT', getLoggedResult(name, value))
+                this.emit('result', { ...event, result: { value } })
+                return value
+            } catch (error) {
+                this.emit('result', { ...event, result: { error } })
+                throw error
             }
-
-            session.wait = getWaitOptions(session, this.options)
-            log.info('COMMAND', commandCallStructure(name, shownArgs))
-            this.emit('command', event)
-            const value = await command.call(this, session, ...args as never[])
-            log.info('RESULT', value)
-            this.emit('result', { ...event, result: { value } })
-            return value
-        } catch (error) {
-            this.emit('result', { ...event, result: { error } })
-            throw error
-        }
+        })
     }
 }

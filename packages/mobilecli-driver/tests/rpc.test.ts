@@ -88,6 +88,17 @@ describe('RpcClient', () => {
         await expect(call(false)).rejects.toThrow('The picker wheel has no value \'secret\'')
     })
 
+    it('cuts the image of a screenshot in the log, and returns all of it', async () => {
+        const data = `data:image/png;base64,${'iVBORw0KGgo'.repeat(20)}`
+        mockServer({ 'device.screenshot': () => ({ format: 'png', data }) })
+        const log = logger('test')
+        vi.mocked(log.debug).mockClear()
+
+        expect(await new RpcClient(URL).call('device.screenshot', { deviceId: 'd' })).toEqual({ format: 'png', data })
+
+        expect(log.debug).toHaveBeenCalledWith('RPC RESULT', 'device.screenshot', { format: 'png', data: `${data.slice(0, 61)}...` })
+    })
+
     it('logs the text without the option mask', async () => {
         mockServer({ 'device.io.fill': () => undefined })
         const log = logger('test')

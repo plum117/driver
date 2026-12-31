@@ -12,7 +12,7 @@ The Mobilecli engine is in beta:
 
 - It runs on local emulators, simulators and devices only. Support for device clouds is in progress.
 - It finds elements by accessibility id, id, class name, and a css selector that is only a class, such as `android.webkit.WebView`. More selectors are added in the next releases.
-- It taps, swipes, scrolls, drags, pinches and zooms, types, reads text and closes the keyboard. Screenshots and webviews are not supported yet.
+- It taps, swipes, scrolls, drags, pinches and zooms, types, reads text, takes screenshots and closes the keyboard. Webviews are not supported yet.
 
 See [Supported commands](./commands.md) for the full list.
 
@@ -47,7 +47,7 @@ The Mobilecli engine is a good fit when:
 - **Your tests read a lot from one screen.** Finds and reads on a screen that did not change share one read of the screen. Four `getText()` calls in a row cost one read.
 - **You know Mobilewright.** Every command makes the same mobilecli calls as its Mobilewright counterpart and waits by the same rules. See [Coming from Mobilewright](./coming-from-mobilewright.md).
 
-Use [Appium](https://webdriver.io/docs/appium) when you need a device cloud, XPath, screenshots, webviews or any other command that is [not supported yet](./commands.md#not-supported-yet). Appium stays the default for mobile testing in WebdriverIO.
+Use [Appium](https://webdriver.io/docs/appium) when you need a device cloud, XPath, webviews or any other command that is [not supported yet](./commands.md#not-supported-yet). Appium stays the default for mobile testing in WebdriverIO.
 
 ## Quick start
 
@@ -180,7 +180,7 @@ The Appium config needs `appium`, `@wdio/appium-service` and the UiAutomator2 dr
 - `multiple devices found` with `In WebdriverIO, set the capability "mobilecli:udid" to one of them.`: more than one device is online. Add `'mobilecli:udid'` with an id from `mobilecli devices --include-offline`.
 - `The capability "platformName" is "iOS", but the device emulator-5554 is an Android device.`: the device that mobilecli picked is of the other platform. Set `'mobilecli:udid'` to a device of the platform you want.
 - `The selector "//android.widget.Button" uses the strategy "xpath", which @wdio/mobilecli-driver does not support.`: use an accessibility id (`~`), an id (`id=`) or a class name (`android.widget.Button`, `android.webkit.WebView`). See [Selectors](./writing-tests.md#selectors).
-- `The command "takeScreenshot" is not supported by @wdio/mobilecli-driver`: the command is not built yet. See [Supported commands](./commands.md), or run this test with Appium.
+- `The command "getOrientation" is not supported by @wdio/mobilecli-driver`: the command is not built yet. See [Supported commands](./commands.md), or run this test with Appium.
 - `The app com.wdiodemoapp was started, but it was not in the foreground within 20000ms`: the app takes longer to start, which is common on a real device. Raise `appLaunchTimeout` in `mobilecli:options`, see [Apps](./configuration.md#apps).
 - A tap does nothing, or hits the wrong element: the on-screen keyboard may cover the element. Mobilecli leaves the keyboard out of the UI tree, so the engine can not see that the element is behind it. Close the keyboard with `browser.hideKeyboard()` first, see [The keyboard](./writing-tests.md#the-keyboard).
 

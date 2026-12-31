@@ -14,7 +14,9 @@ describe('getSettings', () => {
             focusTimeout: 3000,
             keyboardTimeout: 60000,
             installTimeout: 190000,
-            appLaunchTimeout: 20000
+            appLaunchTimeout: 20000,
+            stillScreenshots: false,
+            scrollIntoViewScreenshots: true
         })
     })
 
@@ -37,7 +39,7 @@ describe('getSettings', () => {
             .toThrow(
                 'The capability "mobilecli:options" has the unknown setting "actionTimout". @wdio/mobilecli-driver knows: ' +
                 'actionTimeout, pollInterval, stabilityDelay, stabilityWindow, screenFreshTime, maxSearchesPerScreen, ' +
-                'focusTimeout, keyboardTimeout, installTimeout, appLaunchTimeout, typingFrequency.'
+                'focusTimeout, keyboardTimeout, installTimeout, appLaunchTimeout, stillScreenshots, scrollIntoViewScreenshots, typingFrequency.'
             )
     })
 
@@ -52,6 +54,25 @@ describe('getSettings', () => {
             expect(() => getSettings({ 'mobilecli:options': { typingFrequency: value } as object }))
                 .toThrow('The setting "typingFrequency" of the capability "mobilecli:options" has to be a whole number of 1 or more')
         }
+    })
+
+    it('takes stillScreenshots, which is off by default, as a screenshot of Appium does not wait', () => {
+        expect(getSettings().stillScreenshots).toBe(false)
+        expect(getSettings({ 'mobilecli:options': { stillScreenshots: true } }).stillScreenshots).toBe(true)
+    })
+
+    it('fails on a stillScreenshots or scrollIntoViewScreenshots that is not true or false', () => {
+        for (const name of ['stillScreenshots', 'scrollIntoViewScreenshots']) {
+            for (const value of [1, 0, 'true', null]) {
+                expect(() => getSettings({ 'mobilecli:options': { [name]: value } as object }))
+                    .toThrow(`The setting "${name}" of the capability "mobilecli:options" has to be true or false`)
+            }
+        }
+    })
+
+    it('takes scrollIntoViewScreenshots, which is on by default, as the WebDriver spec scrolls an element into view for its screenshot', () => {
+        expect(getSettings().scrollIntoViewScreenshots).toBe(true)
+        expect(getSettings({ 'mobilecli:options': { scrollIntoViewScreenshots: false } }).scrollIntoViewScreenshots).toBe(false)
     })
 
     it('fails on a setting that is not a number of 0 or more', () => {
