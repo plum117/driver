@@ -53,7 +53,10 @@ WebdriverIO log file.
    stop, close the PR and delete its branch; nothing is published.
 3. If a `feat`, `fix` or breaking PR merges on `main` before the version PR,
    run "Prepare Release" again to update it.
-4. Squash merge it when the `build (<os>, 24)` checks pass.
+4. Squash merge it when the `build (<os>, 24)` checks pass. These checks come
+   from the CI run that "Prepare Release" starts. Do not approve the
+   `pull_request` runs of the version PR ("action_required"): they make new
+   checks with the same names, and the PR then waits for them.
 
 ## 4. Approve, then check
 
@@ -62,7 +65,8 @@ WebdriverIO log file.
 2. If a job fails, click **Re-run failed jobs**: each step skips itself when
    it is already done.
 
-For each released package:
+For each released package (npm can show a new version about 3 minutes after
+"Published package"; an E404 just after the publish is normal):
 
 - `npm view <driver>@<version> version engines peerDependencies`, and the
   npm page shows provenance.
