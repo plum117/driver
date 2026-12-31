@@ -1,6 +1,6 @@
 {
     "name": "safaridriver",
-    "version": "3.0.0",
+    "version": "3.1.0",
     "author": "Christian Bromann <mail@bromann.dev>",
     "license": "MIT",
     "description": "An NPM wrapper for handling the Safaridriver binary.",
