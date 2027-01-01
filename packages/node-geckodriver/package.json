@@ -70,6 +70,6 @@
     "@wdio/logger": "^9.18.0 || ^10.0.0"
   },
   "devDependencies": {
-    "@wdio/logger": "^10.2.0"
+    "@wdio/logger": "^10.3.0"
   }
 }

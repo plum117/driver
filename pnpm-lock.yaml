@@ -230,7 +230,7 @@ importers:
         specifier: ^5.1.0
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0))
       webdriverio:
-        specifier: ^10.2.0
+        specifier: ^10.3.0
         version: 10.3.0(proxy-agent@8.0.3(supports-color@7.2.0))(supports-color@7.2.0)
 
   packages/e2e:
@@ -261,7 +261,7 @@ importers:
         version: 8.14.1
     devDependencies:
       '@wdio/logger':
-        specifier: ^10.2.0
+        specifier: ^10.3.0
         version: 10.3.0
 
   packages/node-geckodriver:
@@ -280,7 +280,7 @@ importers:
         version: 8.14.1
     devDependencies:
       '@wdio/logger':
-        specifier: ^10.2.0
+        specifier: ^10.3.0
         version: 10.3.0
 
   packages/node-safaridriver: {}
