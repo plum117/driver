@@ -7,6 +7,7 @@ import type { Automation, Capabilities } from '@wdio/types'
 
 import { installAndLaunchApp } from './apps.js'
 import { addApiCommands, getProtocolCommands } from './commands/index.js'
+import { applyDeviceSettings } from './deviceSettings.js'
 import { ElementRegistry } from './elements.js'
 import { MobilecliNotFoundError, findMobilecli } from './binary.js'
 import { DEFAULT_HOSTNAME, DEFAULT_REQUEST_TIMEOUT, LOCAL_HOSTNAMES, PACKAGE_NAME, PLATFORM_NAMES } from './constants.js'
@@ -26,7 +27,8 @@ export default class MobilecliDriver {
      * Start a session: connect to a running mobilecli server and to a device
      * that it knows. mobilecli has no sessions, so the session id is made up
      * by the driver. With the capability `mobilecli:app` the app is installed
-     * and started, without it nothing changes on the device.
+     * and started, and `mobilecli:autoFillPasswords` changes that setting
+     * of an iOS simulator. Without them nothing changes on the device.
      */
     static async newSession (
         options: Options,
@@ -55,6 +57,8 @@ export default class MobilecliDriver {
             platformName: PLATFORM_NAMES[device.platform] || device.platform,
             'mobilecli:udid': device.id
         }
+
+        await applyDeviceSettings(rpc, device, requested)
 
         const appPath = requested['mobilecli:app']
         if (appPath) {

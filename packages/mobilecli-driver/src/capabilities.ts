@@ -18,6 +18,17 @@ export interface MobilecliCapabilities {
      */
     'mobilecli:app'?: string
     /**
+     * Turns AutoFill Passwords of an iOS simulator on or off when the
+     * session starts, before the app of `mobilecli:app` starts. It is
+     * `appium:autoFillPasswords` of Appium. With AutoFill on, which a new
+     * simulator has, a password field of a sign up form shows "Use Strong
+     * Password?" and the text of `setValue` does not land in it: set it to
+     * `false` for such a form. The simulator keeps the setting after the
+     * session, until it is erased. Without it nothing changes. Android and
+     * real iOS devices ignore it.
+     */
+    'mobilecli:autoFillPasswords'?: boolean
+    /**
      * Settings of the driver: how long it waits and how it reads the
      * screen. All of them are optional and in milliseconds, unless said
      * otherwise.

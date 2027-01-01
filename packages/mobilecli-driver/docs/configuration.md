@@ -138,6 +138,7 @@ If the server is not running, a session fails with `Could not reach the mobilecl
 | `platformName` | `iOS` or `Android`. Optional: the session takes the platform from the device. If it is set and the device is of the other platform, the session does not start. |
 | `mobilecli:udid` | The id of the device, as listed by `mobilecli devices --include-offline`. Optional when exactly one device is online. The mobilecli service starts an emulator or simulator that is not running; without the service, [start it yourself](#without-the-service). |
 | `mobilecli:app` | The app to install and start when the session starts, see [Apps](#apps). Optional. |
+| `mobilecli:autoFillPasswords` | `true` or `false`: turns AutoFill Passwords of an iOS simulator on or off when the session starts, see [AutoFill Passwords](#autofill-passwords). Optional. |
 | `mobilecli:options` | The settings of the engine, see [Settings](#settings). Optional. |
 
 The `mobilecli:` capabilities use the same names as their Appium counterparts (`appium:udid`, `appium:app`), so a capability is easy to move from one protocol to the other. Their types come with `@wdio/mobilecli-driver`: add it to the `types` of your `tsconfig.json`, see the [quick start](./mobilecli.md#quick-start), and you get autocompletion in `wdio.conf.ts`.
@@ -225,6 +226,27 @@ Could not check that com.wdiodemoapp is in the foreground, a known problem of mo
 :::info
 Installing, starting or stopping an app during a test is not supported yet. Start the app with `mobilecli:app`, and run tests that need to restart or switch apps with [Appium](./mobilecli.md#run-the-same-tests-with-appium).
 :::
+
+## AutoFill Passwords
+
+A new iOS simulator has AutoFill Passwords on. iOS then shows "Use Strong Password?" on a password field of a sign up form, and the text of `setValue()` does not land in the field. Turn it off for such a form:
+
+```ts title="wdio.conf.ts"
+export const config: WebdriverIO.Config = {
+    // ...
+    capabilities: [{
+        platformName: 'iOS',
+        'mobilecli:udid': '5B9D4A2E-6C3F-4E8A-9B1D-2F7C8E0A4D6B',
+        'mobilecli:autoFillPasswords': false
+    }]
+}
+```
+
+- It is `appium:autoFillPasswords` of Appium.
+- The session sets it before it starts the app of `mobilecli:app`.
+- The simulator keeps the setting after the session, until it is erased. Without the capability the session does not change it.
+- Android and real iOS devices ignore it.
+- A mobilecli that does not have the setting `passwordAutoFill` in `device.settings.apply` changes nothing, without an error.
 
 ## Settings
 
