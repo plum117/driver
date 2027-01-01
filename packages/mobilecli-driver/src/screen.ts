@@ -4,7 +4,7 @@ import { ELEMENT_KEY } from 'webdriver'
 import { getScreenshotOptions } from './commands/saveScreenshot.js'
 import { PACKAGE_NAME, SUPPORTED_STRATEGIES } from './constants.js'
 import { ElementError, type Observation } from './elements.js'
-import { findNodes, isNodeEnabled, isNodeOnScreen, isNodeVisible, toTreeSelector, type DumpResult, type TreeNode } from './tree.js'
+import { findNodes, isNodeEnabled, isNodeOnScreen, isNodeVisible, toTreeSelector, type DumpResult, type Strategy, type TreeNode } from './tree.js'
 import type { DeviceInfo, DeviceInfoResult, Session, TextOptions } from './types.js'
 
 const log = logger(PACKAGE_NAME)
@@ -83,9 +83,18 @@ export async function act (
  *   times. WebdriverIO searches a second time right after its wait found
  *   the element. More often is a wait until the element is gone, which
  *   needs a new look every time.
+ *
+ * With `parentId` it is a chained selector (`$(a).$(b)`): the selector is
+ * only matched in that element and the elements below it, see
+ * `getSearchRoots`. It shares the look in
+ * the same way, when the parent is in that look too.
  * @return the element references, in the order of the UI tree
+ * @throws `invalid selector` for a selector that the driver does not
+ *         support. With `parentId`: `no such element` if that id is not of
+ *         this session, and `stale element reference` if the parent is not
+ *         on the screen anymore, so that WebdriverIO finds it again
  */
-export async function findElementReferences (session: Session, requestedUsing: string, requestedValue: string) {
+export async function findElementReferences (session: Session, requestedUsing: string, requestedValue: string, parentId?: string) {
     const selector = toTreeSelector(requestedUsing, requestedValue, session.device.platform)
     if (!selector) {
         const error = new Error(
@@ -97,26 +106,51 @@ export async function findElementReferences (session: Session, requestedUsing: s
     }
 
     const { using, value } = selector
-    session.elements.rememberSearch(using, value)
-    const key = JSON.stringify([using, value])
-    const platform = session.device.platform
+    if (parentId !== undefined) {
+        // an id that is not of this session fails before the search is remembered
+        session.elements.getQuery(parentId)
+    }
+    session.elements.rememberSearch(using, value, parentId)
+    const key = JSON.stringify([using, value, parentId ?? null])
     const { screenFreshTime, maxSearchesPerScreen, stabilityWindow } = session.settings
     let dump = session.lastDump
     let nodes = dump && Date.now() - dump.at < screenFreshTime && (dump.served.get(key) || 0) < maxSearchesPerScreen
-        ? findNodes(dump.tree, platform, using, value)
+        ? findNodesIn(session, dump.tree, using, value, parentId, true)
         : []
     if (nodes.length === 0) {
         await dumpUI(session)
         dump = session.lastDump!
-        nodes = findNodes(dump.tree, platform, using, value)
+        nodes = findNodesIn(session, dump.tree, using, value, parentId)
     }
     dump!.served.set(key, (dump!.served.get(key) || 0) + 1)
 
     return nodes.map((node, index) => {
-        const elementId = session.elements.register({ using, value, index })
+        const elementId = session.elements.register({ using, value, index, ...(parentId ? { parent: parentId } : {}) })
         session.elements.observe(elementId, node, stabilityWindow, dump!.at)
         return { [ELEMENT_KEY]: elementId }
     })
+}
+
+/**
+ * The elements of a tree that a selector matches, in and below the parent
+ * of a chained selector if there is one.
+ * @param lenient  a parent that is not in the tree gives no elements, for
+ *                 an older look: the parent may have come since
+ * @throws `stale element reference` if the parent is not in the tree,
+ *         unless `lenient`
+ */
+function findNodesIn (session: Session, tree: TreeNode[], using: Strategy, value: string, parentId?: string, lenient = false) {
+    const platform = session.device.platform
+    let roots: TreeNode[]
+    try {
+        roots = session.elements.getSearchRoots(parentId, tree, platform)
+    } catch (error) {
+        if (lenient && error instanceof ElementError && error.name === 'stale element reference') {
+            return []
+        }
+        throw error
+    }
+    return findNodes(roots, platform, using, value)
 }
 
 /**

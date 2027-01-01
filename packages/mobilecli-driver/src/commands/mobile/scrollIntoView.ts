@@ -215,8 +215,11 @@ export async function scrollIntoView (session: Session, element: ScrollElement, 
             throw new Error(getNotFoundMessage(session, progress, maxScrolls, direction))
         }
         // A call that mobilecli turned away forgot the screen, and with it
-        // where the element is on iOS: then the loop looks again first.
-        looked = askedBefore || !session.unsupportedMethods?.has(SCROLL_UNTIL)
+        // where the element is on iOS: then the loop looks again first. So
+        // does it when there was no first look, as with `fullyVisible` for
+        // an element that mobilecli can not scroll to in one call: the loop
+        // never swipes without a look at the element.
+        looked = firstLook && (askedBefore || !session.unsupportedMethods?.has(SCROLL_UNTIL))
     }
 
     for (let scrolls = 0; scrolls < maxScrolls; scrolls++) {
@@ -393,15 +396,27 @@ async function scrollUntil (
  * looks at the element itself.
  */
 function getQuery (session: Session, { elementId, index }: ScrollElement): ElementQuery | undefined {
+    let query: ElementQuery | undefined
     if (elementId) {
         try {
-            return session.elements.getQuery(elementId)
+            query = session.elements.getQuery(elementId)
         } catch {
             return undefined
         }
+    } else {
+        const search = session.elements.onlySearch
+        query = search && { ...search, index: index ?? 0 }
     }
-    const search = session.elements.onlySearch
-    return search && { ...search, index: index ?? 0 }
+    /**
+     * mobilecli matches a selector on the whole screen and does not know
+     * the parent of a chained selector (`$(a).$(b)`). The place of the
+     * element among all matches on the screen is no answer: mobilecli
+     * counts the matches again in every look, and the place shifts when
+     * other matches leave or enter the tree during the swipes. So the
+     * swipe loop scrolls to such an element, which finds it below its
+     * parent in every look.
+     */
+    return query?.parent ? undefined : query
 }
 
 /**

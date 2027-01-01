@@ -62,9 +62,21 @@ Any selector that is not supported fails with an `invalid selector` error that l
 The selector "//android.widget.Button" uses the strategy "xpath", which @wdio/mobilecli-driver does not support. Supported are: accessibility id, id, class name, and a css selector that is only a class, such as "android.webkit.WebView".
 ```
 
-:::warning
-Chained selectors like `$('~list').$('~item')` are not supported yet.
-:::
+### Chained selectors
+
+`$` and `$$` of an element search in that element, with the same selectors:
+
+```ts
+await $('~Login-screen').$('~input-email').setValue('test@webdriver.io')
+const rows = await $('~list').$$('android.view.ViewGroup')
+await $('~list').$('~row-3').$('android.widget.TextView').getText()
+```
+
+The element itself is also found when the selector matches it, as with Appium: `$('~list').$('~list')` is the list.
+
+`$(selector).$('..')`, for the parent of an element, is not supported: WebdriverIO sends it as XPath.
+
+`scrollIntoView()` swipes to an element of a chained selector one swipe at a time, also on Android, where it is one call for other elements: mobilecli does not know the parent. A screenshot of such an element that is partly on the screen takes that part, and does not scroll the rest into view.
 
 Mobilecli leaves elements out of the UI tree that have no label, text or id and can not be used. Such an element can not be found. Give the elements that your tests use an accessibility id.
 

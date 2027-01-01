@@ -77,7 +77,7 @@ These work with [Appium](https://webdriver.io/docs/appium) and are not built for
 
 | Area | Examples |
 |---|---|
-| Selectors | XPath, `-ios predicate string`, `-ios class chain`, chained `$('~list').$('~item')` |
+| Selectors | XPath, `-ios predicate string`, `-ios class chain` |
 | Screen | Orientation, screen recording |
 | Apps during a test | `launchApp()`, `closeApp()`, installing or stopping an app. To start an app, use [`mobilecli:app`](./configuration.md#apps). |
 | Hybrid apps | `getContexts()`, `switchContext()`, webviews |

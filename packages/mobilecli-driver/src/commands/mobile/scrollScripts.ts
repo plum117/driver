@@ -124,6 +124,21 @@ function registerNode (session: Session, tree: TreeNode[], node: TreeNode) {
 }
 
 /**
+ * an element in a tree, also one of a chained selector, `undefined` if it
+ * is not in the tree
+ */
+function resolveInTree (session: Session, elementId: string, tree: TreeNode[]) {
+    try {
+        return session.elements.resolve(elementId, tree, session.device.platform)
+    } catch (error) {
+        if (error instanceof ElementError && error.name === 'stale element reference') {
+            return undefined
+        }
+        throw error
+    }
+}
+
+/**
  * The element that an element scrolls in, as XCTest scrolls the scroll
  * view of the element: its nearest parent that scrolls. The UI tree of
  * mobilecli on iOS often has no scroll views, so else the element at the
@@ -133,9 +148,9 @@ function registerNode (session: Session, tree: TreeNode[], node: TreeNode) {
  * @return the id of the parent
  */
 async function findScrollParent (session: Session, elementId: string): Promise<string | undefined> {
-    const { using, value, index } = session.elements.getQuery(elementId)
+    session.elements.getQuery(elementId)
     const tree = (await dumpUI(session)).elements
-    const target = findNodes(tree, session.device.platform, using, value)[index]
+    const target = resolveInTree(session, elementId, tree)
     const parents = (target && findPath(tree, target))?.slice(0, -1) ?? []
     const parent = [...parents].reverse().find(scrolls) ?? parents[0]
     return parent && registerNode(session, tree, parent)

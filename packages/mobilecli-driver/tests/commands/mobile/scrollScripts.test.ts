@@ -2,6 +2,7 @@ import path from 'node:path'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
 import { executeScript } from '../../../src/commands/browser/executeScript.js'
+import { findElementFromElement } from '../../../src/commands/element/findElementFromElement.js'
 import {
     DEFAULT_FLING_SPEED, DEFAULT_MAX_SWIPES, DEFAULT_SCROLL_SPEED, IOS_SCROLL_SPEED, MAX_SCROLLS_TO_ELEMENT, MIN_FLING_SPEED, SCROLL_HOLD,
     mobileFlingGesture, mobileScroll, mobileScrollBackTo, mobileScrollGesture, mobileScrollToElement, mobileScrollToSelector, mobileSwipe
@@ -192,6 +193,26 @@ describe('mobile: scrollToElement of XCUITest', () => {
         await expect(mobileScrollToElement(session, { elementId })).resolves.toBeNull()
 
         expect(scrollUntil).toHaveBeenCalledWith(expect.objectContaining({ value: 'logo', maxScrolls: 10, area: { x: 0, y: 0, width: 402, height: 784 } }))
+    })
+
+    it('swipes to the element of a chained selector itself, not to another element that the selector matches', async () => {
+        const session = createSession()
+        const scrollUntil = vi.fn(() => ({ found: true, scrolls: 1 }))
+        // a second logo that comes first on the screen, in a list of its own; a swipe brings the logo of the screen up
+        const screen = (moves: number): TreeNode[] => [
+            node('Table', 'other-list', { x: 0, y: 0, width: 402, height: 100 }, {
+                children: [node('Image', 'logo', { x: 0, y: 0, width: 50, height: 50 })]
+            }),
+            ...iosScreen(moves > 0 ? 300 : 1374, 'ScrollView')
+        ]
+        const fetchMock = mockScreen(IOS_DEVICE, screen, { scrollUntil })
+        const parentId = await findElementId(session, 'accessibility id', 'Swipe-screen')
+        const child = await findElementFromElement(session, parentId, 'accessibility id', 'logo') as Record<string, string>
+
+        await expect(mobileScrollToElement(session, { elementId: Object.values(child)[0] })).resolves.toBeNull()
+
+        expect(scrollUntil).not.toHaveBeenCalled()
+        expect(getActions(fetchMock).map(({ method }) => method)).toEqual(['swipe'])
     })
 
     it('does nothing for an element on the screen, and fails after 10 swipes', async () => {

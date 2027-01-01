@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { scrollIntoView } from '../../../src/commands/mobile/scrollIntoView.js'
 import { isElementDisplayed } from '../../../src/commands/element/isElementDisplayed.js'
 import { findElement } from '../../../src/commands/browser/findElement.js'
+import { findElementFromElement } from '../../../src/commands/element/findElementFromElement.js'
 import { ANDROID_DEVICE, IOS_DEVICE, ServerError, getRequests, mockServer } from '../../__fixtures__/server.js'
 import { createSession, findElementId } from '../../__fixtures__/session.js'
 
@@ -178,6 +179,68 @@ describe('scrollIntoView', () => {
             await scrollIntoView(session, { ...element, elementId })
 
             expect(scrollUntilCalls()[0]).toMatchObject({ strategy: 'id', value: 'title', index: 2 })
+        })
+
+        describe('with a chained selector', () => {
+            const row = (label: string, y: number) => ({
+                type: 'android.view.ViewGroup', label, rect: { x: 0, y, width: 1080, height: 200 },
+                children: [{ type: 'android.widget.TextView', label: 'title', rect: { x: 0, y, width: 500, height: 100 } }]
+            })
+            const ROWS = [{ ...LIST, children: [row('first', 400), row('second', 600)] }]
+
+            function setupRows () {
+                const session = createSession(ANDROID_DEVICE)
+                const fetchMock = mockServer({
+                    'device.dump.ui': () => ({ elements: ROWS }),
+                    'device.io.scrollUntil': () => ({ found: true, scrolls: 1, endReached: false, matches: 2 }),
+                    'device.io.swipe': () => undefined
+                })
+                const browser = { swipe: vi.fn().mockResolvedValue(undefined) }
+                const scrollUntilCalls = () => getRequests(fetchMock).filter(({ method }) => method === 'device.io.scrollUntil').map(({ params }) => params)
+                return { session, fetchMock, browser, scrollUntilCalls }
+            }
+
+            it('swipes one call at a time to a found element: mobilecli does not know the parent, and its place among all matches shifts', async () => {
+                const { session, browser, scrollUntilCalls } = setupRows()
+                const parentId = await findElementId(session, 'accessibility id', 'second')
+                const child = await findElementFromElement(session, parentId, 'accessibility id', 'title') as Record<string, string>
+                const element = { parent: browser, isDisplayed: vi.fn(async () => browser.swipe.mock.calls.length >= 2) }
+
+                await scrollIntoView(session, { ...element, elementId: Object.values(child)[0] })
+
+                expect(scrollUntilCalls()).toEqual([])
+                expect(browser.swipe).toHaveBeenCalledTimes(2)
+            })
+
+            it('looks before it swipes with fullyVisible too, and does not swipe an element that is displayed', async () => {
+                const { session, browser, scrollUntilCalls } = setupRows()
+                const parentId = await findElementId(session, 'accessibility id', 'second')
+                const child = await findElementFromElement(session, parentId, 'accessibility id', 'title') as Record<string, string>
+                const element = { parent: browser, isDisplayed: vi.fn(async () => true) }
+
+                await scrollIntoView(session, { ...element, elementId: Object.values(child)[0] }, { fullyVisible: true })
+
+                expect(scrollUntilCalls()).toEqual([])
+                expect(element.isDisplayed).toHaveBeenCalledTimes(1)
+                expect(browser.swipe).not.toHaveBeenCalled()
+            })
+
+            it('swipes one call at a time to an element that is not on the screen: the selector may match outside the parent', async () => {
+                const { session, browser, scrollUntilCalls } = setupRows()
+                const parentId = await findElementId(session, 'accessibility id', 'second')
+                const element = {
+                    parent: browser,
+                    isDisplayed: vi.fn(async () => {
+                        await findElementFromElement(session, parentId, 'accessibility id', 'nope')
+                        return browser.swipe.mock.calls.length >= 2
+                    })
+                }
+
+                await scrollIntoView(session, element)
+
+                expect(scrollUntilCalls()).toEqual([])
+                expect(browser.swipe).toHaveBeenCalledTimes(2)
+            })
         })
 
         it('passes direction, duration, percent, maxScrolls and the place of the scrollable element', async () => {

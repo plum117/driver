@@ -25,6 +25,8 @@ import { takeScreenshot } from './browser/takeScreenshot.js'
 import { elementClear } from './element/elementClear.js'
 import { elementClick } from './element/elementClick.js'
 import { elementSendKeys } from './element/elementSendKeys.js'
+import { findElementFromElement } from './element/findElementFromElement.js'
+import { findElementsFromElement } from './element/findElementsFromElement.js'
 import { getElementAttribute } from './element/getElementAttribute.js'
 import { getElementProperty } from './element/getElementProperty.js'
 import { getElementRect } from './element/getElementRect.js'
@@ -284,6 +286,8 @@ export const ELEMENT_COMMANDS: Record<string, Command> = {
     elementClear,
     elementClick,
     elementSendKeys,
+    findElementFromElement,
+    findElementsFromElement,
     getElementAttribute,
     getElementProperty,
     getElementRect,

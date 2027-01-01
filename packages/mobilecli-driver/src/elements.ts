@@ -13,6 +13,13 @@ export interface ElementQuery {
      * the position in the elements that the selector matches
      */
     index: number
+    /**
+     * The id of the element that the search was in, for a chained selector
+     * (`$(a).$(b)`): the selector is then only matched in that element and
+     * the elements below it, and `index` is the position among those
+     * matches.
+     */
+    parent?: string
 }
 
 /**
@@ -57,7 +64,7 @@ export class ElementRegistry {
      * has one id in WebDriver no matter how often it is found.
      */
     register (query: ElementQuery): string {
-        const key = JSON.stringify([query.using, query.value, query.index])
+        const key = JSON.stringify([query.using, query.value, query.index, query.parent ?? null])
         let id = this.#ids.get(key)
         if (!id) {
             id = randomUUID()
@@ -73,8 +80,8 @@ export class ElementRegistry {
      * finds it again by its selector: `scrollIntoView()` swipes to such an
      * element, so it takes the selector from its first look.
      */
-    rememberSearch (using: Strategy, value: string) {
-        this.#lastSearch = { using, value }
+    rememberSearch (using: Strategy, value: string, parent?: string) {
+        this.#lastSearch = { using, value, ...(parent ? { parent } : {}) }
         this.#searches++
     }
 
@@ -154,7 +161,7 @@ export class ElementRegistry {
      */
     resolve (elementId: string, tree: TreeNode[], platform: string): TreeNode {
         const query = this.getQuery(elementId)
-        const node = findNodes(tree, platform, query.using, query.value)[query.index]
+        const node = findNodes(this.getSearchRoots(query.parent, tree, platform), platform, query.using, query.value)[query.index]
         if (!node) {
             throw new ElementError(
                 'stale element reference',
@@ -162,6 +169,21 @@ export class ElementRegistry {
             )
         }
         return node
+    }
+
+    /**
+     * Where a selector is matched in a UI tree: the whole tree, or for a
+     * chained selector its parent and the elements below it. The parent
+     * itself is also found when it matches, as with Appium: measured on
+     * 2027-01-01 with UiAutomator2 and XCUITest, `$('~a').$('~a')` exists
+     * there with one such element on the screen. The WebDriver spec only
+     * takes the elements below it (decided on 2027-01-01: as Appium).
+     * @throws `no such element` if the id of the parent is not of this
+     *         session, `stale element reference` if the parent, or a
+     *         parent of it, is not on the screen anymore
+     */
+    getSearchRoots (parent: string | undefined, tree: TreeNode[], platform: string): TreeNode[] {
+        return parent ? [this.resolve(parent, tree, platform)] : tree
     }
 
     clear () {
