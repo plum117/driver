@@ -68,18 +68,19 @@ The types of the `mobilecli:` capabilities come with this package. Add it to the
 
 ## Open mobilecli pull requests
 
-Some of what the engine does needs a change in mobilecli that is not merged yet. Until a pull request below is in a mobilecli release, the engine does what the last column says.
+Some of what the engine does needs a change in mobilecli that is not in every mobilecli yet. With a mobilecli that does not have the pull request, the engine does what the last column says.
 
-| Pull request | What it adds to mobilecli | Used by | Without it |
-|---|---|---|---|
-| [mobile-next/mobilecli#671](https://github.com/mobile-next/mobilecli/pull/671) | iOS: text is typed about 1 s faster, and `typingFrequency` sets the typing speed | `setValue()`, `addValue()` and the setting `typingFrequency` of `mobilecli:options` | Typing is slower, and the setting has no effect |
-| [mobile-next/mobilecli#676](https://github.com/mobile-next/mobilecli/pull/676) | iOS: `device.io.picker.set` waits for an idle app before the turn | `setValue()` and `addValue()` on a picker wheel | A turn takes about 130 ms longer |
-| [mobile-next/mobilecli#679](https://github.com/mobile-next/mobilecli/pull/679) | Android: more node properties in `device.dump.ui` | `getAttribute()` for `checkable`, `focusable`, `long-clickable`, `package`, `password`, `scrollable` and `displayed` | These seven attributes are not right, and hidden elements stay in the UI tree |
-| [mobile-next/mobilecli#685](https://github.com/mobile-next/mobilecli/pull/685) | iOS: `forwarddelete` of `device.io.keys` deletes the character after the cursor | `browser.keys()` with Delete | Delete does nothing on iOS |
-| [mobile-next/mobilecli#686](https://github.com/mobile-next/mobilecli/pull/686) | iOS: a run of text-editing keys is typed in one event | `browser.keys()` | Each pressed key takes about 0.3 s on iOS |
-| [mobile-next/mobilecli#689](https://github.com/mobile-next/mobilecli/pull/689) | Android: `device.io.scrollUntil` swipes until an element is on the screen | `scrollIntoView()`, `tap()`, `mobile: scroll` and `mobile: scrollBackTo` | The engine swipes and looks in a loop, about 0.5 s slower per swipe |
-| [mobile-next/mobilecli#715](https://github.com/mobile-next/mobilecli/pull/715) | iOS: `device.io.scrollUntil`, on top of #689 | `scrollIntoView()`, `tap()`, `mobile: scroll` and `mobile: scrollToElement` | The engine swipes and looks in a loop, about 0.5 s slower per swipe |
-| [mobile-next/mobilecli#742](https://github.com/mobile-next/mobilecli/pull/742) | Android: `device.info` gives the density of the screen | The default `speed` of the Android pinch, drag, swipe, scroll and fling scripts | The density counts as 1, so the fingers move slower than with Appium |
+| Pull request | State | What it adds to mobilecli | Used by | Without it |
+|---|---|---|---|---|
+| [mobile-next/mobilecli#652](https://github.com/mobile-next/mobilecli/pull/652) | Open | iOS simulator: `passwordAutoFill` of `device.settings.apply` | The capability `mobilecli:autoFillPasswords` | The capability has no effect |
+| [mobile-next/mobilecli#671](https://github.com/mobile-next/mobilecli/pull/671) | Open | iOS: text is typed about 1 s faster, and `typingFrequency` sets the typing speed | `setValue()`, `addValue()` and the setting `typingFrequency` of `mobilecli:options` | Typing is slower, and the setting has no effect |
+| [mobile-next/mobilecli#676](https://github.com/mobile-next/mobilecli/pull/676) | Merged, in mobilecli 1.0.33 | iOS: `device.io.picker.set` waits for an idle app before the turn | `setValue()` and `addValue()` on a picker wheel | A turn takes about 130 ms longer |
+| [mobile-next/mobilecli#679](https://github.com/mobile-next/mobilecli/pull/679) | Open | Android: more node properties in `device.dump.ui` | `getAttribute()` for `checkable`, `focusable`, `long-clickable`, `package`, `password`, `scrollable` and `displayed` | These seven attributes are not right, and hidden elements stay in the UI tree |
+| [mobile-next/mobilecli#685](https://github.com/mobile-next/mobilecli/pull/685) | Merged, in mobilecli 1.0.33 | iOS: `forwarddelete` of `device.io.keys` deletes the character after the cursor | `browser.keys()` with Delete | Delete does nothing on iOS |
+| [mobile-next/mobilecli#686](https://github.com/mobile-next/mobilecli/pull/686) | Merged, in mobilecli 1.0.33 | iOS: a run of text-editing keys is typed in one event | `browser.keys()` | Each pressed key takes about 0.3 s on iOS |
+| [mobile-next/mobilecli#689](https://github.com/mobile-next/mobilecli/pull/689) | Open | Android: `device.io.scrollUntil` swipes until an element is on the screen, or fully on it with `fullyVisible` | `scrollIntoView()`, `tap()`, `mobile: scroll` and `mobile: scrollBackTo`, and the screenshot of an element | The engine swipes and looks in a loop, about 0.5 s slower per swipe. An element that is partly on the screen is saved as that part |
+| [mobile-next/mobilecli#715](https://github.com/mobile-next/mobilecli/pull/715) | Open | iOS: `device.io.scrollUntil`, on top of #689, with `fullyVisible` | `scrollIntoView()`, `tap()`, `mobile: scroll` and `mobile: scrollToElement`, and the screenshot of an element | The engine swipes and looks in a loop, about 0.5 s slower per swipe. An element that is partly on the screen is saved as that part |
+| [mobile-next/mobilecli#742](https://github.com/mobile-next/mobilecli/pull/742) | Merged, in mobilecli 1.0.33 | Android: `device.info` gives the density of the screen | The default `speed` of the Android pinch, drag, swipe, scroll and fling scripts | The density counts as 1, so the fingers move slower than with Appium |
 
 ## Docs
 
