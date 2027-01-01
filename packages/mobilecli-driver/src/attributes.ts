@@ -173,6 +173,76 @@ const IOS_NOT_IN_TREE = [
 ]
 
 /**
+ * The attributes of an element in the XML of Appium, which is what an XPath
+ * selector reads (`xpath.ts`): the values of `getAttribute()`, so that
+ * `//*[@text="Email"]` finds the element whose `getAttribute('text')` is
+ * `Email`. Measured on 2027-01-01 against the page source of UiAutomator2
+ * and XCUITest for three screens of the demo app:
+ * - Android: an element only has a `content-desc`, `resource-id` or `hint`
+ *   if it has one. `text` is always there, empty or with the hint of an
+ *   empty text field.
+ * - iOS: an element only has a `name`, `label`, `value` or
+ *   `placeholderValue` if it has one. A text field has an empty `label`.
+ * Not there, as mobilecli does not have them: `accessible` and `traits` on
+ * iOS, and on Android the attributes that UiAutomator2 adds for
+ * accessibility (`a11y-important`, `drawing-order`, `window-id`, ...) and
+ * for a text field (`input-type`, `multiline`, `max-text-length`).
+ * @param index   the place of the element among the children of its parent
+ * @param screen  the size of the screen, for `visible` on iOS
+ * @return the attributes in the order of the XML, `undefined` for one that
+ *         the element does not have
+ */
+export function getXmlAttributes (
+    node: TreeNode,
+    platform: string,
+    index: number,
+    screen?: { width: number, height: number }
+): Record<string, string | undefined> {
+    const session = { device: { screenSize: screen } } as Session
+    const read = (attributes: Record<string, Attribute>, name: string) => attributes[name].read(node, session) ?? undefined
+    if (platform === 'android') {
+        const android = (name: string) => read(ANDROID_ATTRIBUTES, name)
+        return {
+            index: String(index),
+            package: node.package ?? '',
+            class: android('class'),
+            text: android('text'),
+            'content-desc': firstText(node.label),
+            'resource-id': firstText(node.identifier),
+            checkable: android('checkable'),
+            checked: android('checked'),
+            clickable: android('clickable'),
+            enabled: android('enabled'),
+            focusable: android('focusable'),
+            focused: android('focused'),
+            'long-clickable': android('long-clickable'),
+            password: android('password'),
+            scrollable: android('scrollable'),
+            selected: android('selected'),
+            bounds: android('bounds'),
+            displayed: android('displayed'),
+            // a text field always has a hint in the XML of UiAutomator2, also an empty one
+            hint: firstText(node.placeholder) ?? (node.type.endsWith('EditText') ? '' : undefined)
+        }
+    }
+    const ios = (name: string) => read(IOS_ATTRIBUTES, name)
+    return {
+        type: ios('type'),
+        value: ios('value'),
+        name: ios('name'),
+        label: ios('label'),
+        enabled: ios('enabled'),
+        visible: ios('visible'),
+        x: String(node.rect.x),
+        y: String(node.rect.y),
+        width: String(node.rect.width),
+        height: String(node.rect.height),
+        index: String(index),
+        placeholderValue: ios('placeholderValue')
+    }
+}
+
+/**
  * `wdValue` is `value`, `wdUID` is `UID`, as in XCUITest
  */
 function iosName (name: string) {

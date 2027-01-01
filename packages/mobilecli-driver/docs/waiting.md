@@ -39,7 +39,7 @@ If the time is up, the command fails with the reason:
 Element with the selector "login" (accessibility id): element found but not enabled after 5000ms
 ```
 
-`isDisplayed()` and `isEnabled()` do not wait: they return how the element is now. `isDisplayed()` returns `false` for an element that is not on the screen. `isEnabled()` returns `false` for an element that is not in the UI tree. On iOS an element that is scrolled away is in the tree, so `isEnabled()` says whether that element is enabled. `getAttribute()` does not wait until the element is visible or enabled either: it returns the attribute as it is now.
+`isDisplayed()` and `isEnabled()` do not wait: they return how the element is now. Right after a find or a read of the screen they use what the engine saw then, for at most [`screenFreshTime`](./configuration.md#settings) (100 ms), so `waitForDisplayed()` reads the screen once where it found the element, not twice. `isDisplayed()` returns `false` for an element that is not on the screen. `isEnabled()` returns `false` for an element that is not in the UI tree. On iOS an element that is scrolled away is in the tree, so `isEnabled()` says whether that element is enabled. `getAttribute()` does not wait until the element is visible or enabled either: it returns the attribute as it is now.
 
 ## Timeouts
 

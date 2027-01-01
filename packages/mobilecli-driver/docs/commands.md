@@ -18,8 +18,8 @@ The name in that message is the protocol command that WebdriverIO sent, which ca
 
 | Command | Notes |
 |---|---|
-| [`$(selector)`](https://webdriver.io/docs/api/browser/$) | Accessibility id (`~`), id (`id=`), class name (`android.widget.Button`) and a class sent as a css selector (`android.webkit.WebView`), see [Selectors](./writing-tests.md#selectors). |
-| [`$$(selector)`](https://webdriver.io/docs/api/browser/$$) | Accessibility id (`~`), id (`id=`), class name (`android.widget.Button`) and a class sent as a css selector (`android.webkit.WebView`), see [Selectors](./writing-tests.md#selectors). |
+| [`$(selector)`](https://webdriver.io/docs/api/browser/$) | Accessibility id (`~`), id (`id=`), class name (`android.widget.Button`), a class sent as a css selector (`android.webkit.WebView`) and XPath, see [Selectors](./writing-tests.md#selectors). |
+| [`$$(selector)`](https://webdriver.io/docs/api/browser/$$) | Accessibility id (`~`), id (`id=`), class name (`android.widget.Button`), a class sent as a css selector (`android.webkit.WebView`) and XPath, see [Selectors](./writing-tests.md#selectors). |
 | [`$(selector).click()`](https://webdriver.io/docs/api/element/click) | A tap in the middle of the element, or at another place with `{ x, y }`. `{ duration }` holds the finger down. On iOS an element that is scrolled away is swiped onto the screen first, without options. The option `button` is not supported. |
 | [`$(selector).longPress()`](https://webdriver.io/docs/api/mobile/longPress) |  |
 | [`browser.tap()`](https://webdriver.io/docs/api/mobile/tap) | A tap in the middle of the element, after a scroll to an element that WebdriverIO did not find, or on iOS one that is scrolled away, with the options `direction`, `maxScrolls` and `scrollableElement`. `browser.tap({ x, y })` taps that place on the screen. See [Tap](./writing-tests.md#tap). |
@@ -77,7 +77,7 @@ These work with [Appium](https://webdriver.io/docs/appium) and are not built for
 
 | Area | Examples |
 |---|---|
-| Selectors | XPath, `-ios predicate string`, `-ios class chain` |
+| Selectors | `-ios predicate string`, `-ios class chain` |
 | Screen | Orientation, screen recording |
 | Apps during a test | `launchApp()`, `closeApp()`, installing or stopping an app. To start an app, use [`mobilecli:app`](./configuration.md#apps). |
 | Hybrid apps | `getContexts()`, `switchContext()`, webviews |

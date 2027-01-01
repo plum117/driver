@@ -35,6 +35,7 @@ Mobilecli has no element search of its own. The engine reads the UI tree of the 
 | `id=login` | The same as `~login`. | The `resource-id`: the whole id (`com.example:id/login`) or only its name (`login`). |
 | `XCUIElementTypeButton`, `android.widget.Button` (class name) | The element type. | The class. |
 | `android.webkit.WebView`, `button` (css selector that is only a class) | `XCUIElementType` and the tag: `button` is `XCUIElementTypeButton`. | The whole class. |
+| `//XCUIElementTypeButton[@name="Login"]`, `//*[@text="Login"]` (XPath) | XPath 1.0 with the names of the XML of XCUITest, see [XPath](#xpath). | XPath 2.0 with the names of the XML of UiAutomator2, see [XPath](#xpath). |
 
 They match the same attributes as in Appium, so a selector that works with Appium finds the same element here. Prefer `~` with an accessibility id: it works on both platforms and survives changes to the layout.
 
@@ -43,24 +44,77 @@ await $('~login').click()                              // accessibility id
 await $('id=login').click()                            // id
 await $('android.widget.Button').click()               // class name
 await $('android.webkit.WebView').waitForDisplayed()   // class name, sent as a css selector
+await $('//*[@text="Login"]').click()                  // XPath
 ```
 
 WebdriverIO sends a class as a class name only if it starts with `android.widget`, `android.view` or `XCUIElementType`. Any other class, such as `android.webkit.WebView`, goes out as a css selector. Appium finds that css selector as a class, and so does the engine. See [Class Name](https://webdriver.io/docs/selectors#class-name).
 
-XPath, `-ios predicate string` and `-ios class chain` are not supported yet. XPath is planned.
+`-ios predicate string` and `-ios class chain` are not supported yet.
 
 The engine does not support these selectors, and there are no plans to add them:
 
 - `-android uiautomator`, such as `$('android=new UiSelector().text("Login")')`.
 - CSS that is more than a class, such as `#login` or `[text="Login"]`. WebdriverIO does not support CSS as a selector for native apps.
 
-To find an Android element that only has a text, get all elements of its class with `$$` and compare `getText()`, as in [Android dropdowns](#android-dropdowns). This also works with Appium.
+To find an Android element that only has a text, use XPath (`//*[@text="Login"]`), or get all elements of its class with `$$` and compare `getText()`, as in [Android dropdowns](#android-dropdowns). Both also work with Appium.
 
 Any selector that is not supported fails with an `invalid selector` error that lists the supported ones:
 
 ```
-The selector "//android.widget.Button" uses the strategy "xpath", which @wdio/mobilecli-driver does not support. Supported are: accessibility id, id, class name, and a css selector that is only a class, such as "android.webkit.WebView".
+The selector "label == \"Login\"" uses the strategy "-ios predicate string", which @wdio/mobilecli-driver does not support. Supported are: accessibility id, id, class name, xpath, and a css selector that is only a class, such as "android.webkit.WebView".
 ```
+
+### XPath
+
+`$` and `$$` take XPath, with the element names and attributes of the XML of Appium. An XPath that works with Appium finds the same elements here:
+
+```ts
+// Android, as UiAutomator2: the class, and text, content-desc, resource-id, bounds, displayed, ...
+await $('//android.widget.TextView[@text="Login"]').click()
+await $('//android.view.ViewGroup[@content-desc="card"]/android.widget.TextView').getText()
+
+// iOS, as XCUITest: XCUIElementType and the type, and name, label, value, visible, x, y, width, height, ...
+await $('//XCUIElementTypeButton[@name="Login"]').click()
+await $('(//XCUIElementTypeCell)[3]//XCUIElementTypeStaticText').getText()
+
+// axes, positions, functions and unions
+await $('//*[@text="Log in"]/ancestor::*[@content-desc="button-login"]').click()
+await $('(//*[@name="input-email"]/following::XCUIElementTypeSecureTextField)[1]').setValue('secret')
+await $$('//*[starts-with(@content-desc, "input-") and not(contains(@content-desc, "email"))]')
+await $$('//XCUIElementTypeButton | //XCUIElementTypeSwitch')
+```
+
+The version of XPath is that of the Appium driver of the platform:
+
+| | iOS | Android |
+|---|---|---|
+| Version | XPath 1.0, as XCUITest. | XPath 2.0, as UiAutomator2. |
+| More functions | The ones that WebDriverAgent adds: `lower-case()`, `upper-case()`, `ends-with()`, `matches()`, `replace()`, `tokenize()` and `string-join()`, with the flags `i`, `m`, `s` and `x`, and `q` for `replace()`. See [XPath extensions](https://appium.github.io/appium-xcuitest-driver/latest/reference/xpath-extensions/) of the XCUITest driver. | All of XPath 2.0, such as `ends-with()`, `matches()`, `lower-case()`, a sequence (`@text=("Yes", "No")`) and `if () then else`. |
+| Start of the document | The app: `/*` is the `XCUIElementTypeApplication`. | `hierarchy`, which is no element: `/*` finds nothing and `/hierarchy/*` is the first element. |
+
+XPath finds elements that the other selectors do not: the engine matches it in the full UI tree of the device, with the layouts and elements without a label, text or id that Mobilecli leaves out of its own UI tree.
+
+| | iOS | Android |
+|---|---|---|
+| Element name | `XCUIElementType` and the type: `XCUIElementTypeButton`. | The class: `android.widget.Button`. |
+| Attributes | `type`, `name`, `label`, `value`, `placeholderValue`, `enabled`, `visible`, `x`, `y`, `width`, `height`, `index` | `index`, `package`, `class`, `text`, `content-desc`, `resource-id`, `checkable`, `checked`, `clickable`, `enabled`, `focusable`, `focused`, `long-clickable`, `password`, `scrollable`, `selected`, `bounds`, `displayed`, `hint` |
+| Not there | `accessible`, `traits` | The attributes that UiAutomator2 adds for accessibility, such as `a11y-important` and `drawing-order`. |
+
+An attribute that is not there matches nothing, without an error.
+
+The attributes have the values of `getAttribute()`, and an element only has an attribute when Appium gives it one:
+
+- **Android:** an element without a `content-desc` or `resource-id` does not have that attribute, so `//*[@content-desc]` finds the elements that have one and `//*[@content-desc=""]` finds nothing. Every element has a `text`, which is empty for an element without one. An empty text field has its hint as `text`, and only a text field has a `hint`. The `index` counts the elements that the user can not see too, so it can skip a number.
+- **iOS:** an element has a `name`, `label`, `value` or `placeholderValue` only when it has one, except for a text field, which has an empty `label`. The `value` of an empty text field is its placeholder, that of a text is its label and that of a selected button is `1`. `x`, `y`, `width` and `height` are whole points, rounded as XCUITest does: the smallest frame of whole points around the element.
+
+What to know when you use XPath:
+
+- **It is about as fast as the other selectors.** A read of the screen for XPath gets the full UI tree in place of the UI tree of Mobilecli, which takes as long. The engine sees it from the selector, there is no setting for it. Only XPath in an element of another selector (`$('~list').$('.//android.widget.TextView')`) gets both trees, which about doubles the time of that read (measured: 40 to 83 ms on an iOS simulator, 12 to 36 ms on an Android emulator): start at an element of XPath, or write it as one XPath, where that counts. A read for XPath and a read for another selector do not share one read of the screen.
+- **The page source does not show it.** [`getPageSource()`](#page-source) returns the UI tree of Mobilecli, with the names of Mobilecli and without the elements that it leaves out. It is not the XML that Appium returns, and the engine does not make that XML.
+- **An element that the user can not see is not found on Android**, as with Appium. On iOS it is found, and `@visible` is `"false"`.
+- **An XPath that can not be read fails** with an `invalid selector` error, and so does one that gives a number or a text, such as `count(//*)`. XCUITest finds nothing for it without an error. An XPath that selects attributes (`//*/@name`) finds nothing, as with Appium.
+- **The text selectors of WebdriverIO do not work for a native app**, with Appium either: `$('=Login')` and `$('Button=Login')` fail with an `invalid selector` error, and `$('.=Login')` becomes XPath on the text of a web page, which a native app does not have, and finds nothing. Use the attribute: `//*[@text="Login"]` on Android, `//*[@label="Login"]` on iOS.
+- On Android, XPath needs the agent of Mobilecli on the device. When it does not answer, Mobilecli falls back to `uiautomator dump`, and a find with XPath fails with an error that says so.
 
 ### Chained selectors
 
@@ -74,11 +128,20 @@ await $('~list').$('~row-3').$('android.widget.TextView').getText()
 
 The element itself is also found when the selector matches it, as with Appium: `$('~list').$('~list')` is the list.
 
-`$(selector).$('..')`, for the parent of an element, is not supported: WebdriverIO sends it as XPath.
+XPath in an element only searches in that element, as with Appium, which makes the XML of that element only:
 
-`scrollIntoView()` swipes to an element of a chained selector one swipe at a time, also on Android, where it is one call for other elements: mobilecli does not know the parent. A screenshot of such an element that is partly on the screen takes that part, and does not scroll the rest into view.
+```ts
+await $('~list').$('.//android.widget.TextView').getText()   // a text in the list
+await $('~list').$('//android.widget.TextView').getText()    // also a text in the list, not the first on the screen
+await $('//android.widget.ScrollView').$('~row-3').click()   // another selector in an element of XPath
+```
 
-Mobilecli leaves elements out of the UI tree that have no label, text or id and can not be used. Such an element can not be found. Give the elements that your tests use an accessibility id.
+- `$(selector).$('..')`, for the parent of an element, finds nothing, with Appium too: nothing is above the element in its XML. Write the parent in one XPath: `$('//*[@content-desc="row-3"]/..')`.
+- `.` is the element itself on iOS. On Android it is the document of the element, so `./*` is the element itself there and not its children. `.//` works the same on both for what is below the element.
+
+`scrollIntoView()` swipes to an element of a chained selector or of XPath one swipe at a time, also on Android, where it is one call for other elements: mobilecli does not know the parent, or XPath. A screenshot of such an element that is partly on the screen takes that part, and does not scroll the rest into view.
+
+Mobilecli leaves elements out of the UI tree that have no label, text or id and can not be used. Only XPath finds such an element. Give the elements that your tests use an accessibility id.
 
 ## Tap
 
@@ -511,6 +574,8 @@ const { elements } = JSON.parse(await browser.getPageSource())
 ```
 
 Use it to find the labels and ids of the elements on a screen while you write a test.
+
+It is the UI tree that the selectors other than XPath are matched in. [XPath](#xpath) is matched in the full UI tree of the device, which has more elements and the names of Appium. To see that tree, run `mobilecli dump ui --device <id> --format raw`.
 
 ## Next steps
 

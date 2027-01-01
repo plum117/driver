@@ -1,9 +1,11 @@
 import { PACKAGE_NAME } from '../../constants.js'
 import { ElementError } from '../../elements.js'
+import { getFullTree } from '../../fullTree.js'
 import type { GestureAction } from '../../gestures.js'
-import { act, dumpUI, getScreenSize, waitForStillScreen, waitForVisible } from '../../screen.js'
+import { act, dumpUI, getLastUITree, getScreenSize, waitForStillScreen, waitForVisible } from '../../screen.js'
 import { findNodes, toTreeSelector, type TreeNode } from '../../tree.js'
 import type { Session } from '../../types.js'
+import { isInFullTree } from '../../xpath.js'
 import { isElementDisplayed } from '../element/isElementDisplayed.js'
 import { getDeadline, isScrollLimitError, scrollIntoView, type ScrollElement, type ScrollIntoViewOptions, type ScrollProgress } from './scrollIntoView.js'
 import {
@@ -118,9 +120,19 @@ const scrolls = ({ type, scrollable }: TreeNode) => Boolean(scrollable) || IOS_S
  * an id for an element of the tree, found by its type and its place among
  * the elements of that type
  */
-function registerNode (session: Session, tree: TreeNode[], node: TreeNode) {
+function registerNode (session: Session, tree: TreeNode[], node: TreeNode, full = false) {
     const index = findNodes(tree, session.device.platform, 'class name', node.type).indexOf(node)
-    return session.elements.register({ using: 'class name', value: node.type, index })
+    return session.elements.register({ using: 'class name', value: node.type, index, ...(full ? { full } : {}) })
+}
+
+/**
+ * The tree that an element is in: the UI tree of a look at the screen, or
+ * its full tree for an element that was found with XPath, which has other
+ * parents there.
+ */
+function getTreeOf (uiTree: TreeNode[], node?: TreeNode): { tree: TreeNode[], full: boolean } {
+    const full = getFullTree(uiTree)?.full
+    return node && full && isInFullTree(full, node) ? { tree: full, full: true } : { tree: uiTree, full: false }
 }
 
 /**
@@ -149,11 +161,12 @@ function resolveInTree (session: Session, elementId: string, tree: TreeNode[]) {
  */
 async function findScrollParent (session: Session, elementId: string): Promise<string | undefined> {
     session.elements.getQuery(elementId)
-    const tree = (await dumpUI(session)).elements
-    const target = resolveInTree(session, elementId, tree)
+    const uiTree = (await dumpUI(session, session.elements.getTreeNeed(elementId))).elements
+    const target = resolveInTree(session, elementId, uiTree)
+    const { tree, full } = getTreeOf(uiTree, target)
     const parents = (target && findPath(tree, target))?.slice(0, -1) ?? []
     const parent = [...parents].reverse().find(scrolls) ?? parents[0]
-    return parent && registerNode(session, tree, parent)
+    return parent && registerNode(session, tree, parent, full)
 }
 
 /**
@@ -188,7 +201,7 @@ async function getScreenScrollArea (session: Session) {
  * A point or pixel of tolerance, as frames are not always whole.
  */
 export async function findCutOff (session: Session, node: TreeNode): Promise<{ cutOff: boolean, scrollParentId?: string }> {
-    const tree = session.lastDump?.tree
+    const { tree, full: inFull } = session.lastDump ? getTreeOf(session.lastDump.tree, node) : { tree: undefined, full: false }
     const parents = (tree && findPath(tree, node))?.slice(0, -1) ?? []
     const scrollParent = [...parents].reverse().find(scrolls)
     const screen = await getScreenSize(session)
@@ -205,7 +218,7 @@ export async function findCutOff (session: Session, node: TreeNode): Promise<{ c
         return { cutOff }
     }
     // as the last look saw it, so the swipes read its place without a new look
-    const scrollParentId = registerNode(session, tree, parent)
+    const scrollParentId = registerNode(session, tree, parent, inFull)
     session.elements.observe(scrollParentId, parent, session.settings.stabilityWindow, session.lastDump!.at)
     return { cutOff, scrollParentId }
 }
@@ -454,10 +467,10 @@ function getContent (nodes: TreeNode[], { left, top, right, bottom }: GestureAre
 
 /**
  * what the driver last saw in an area, a new look if it saw nothing since
- * it did something on the screen
+ * it did something on the screen, or only the full tree for XPath
  */
 async function readContent (session: Session, area: GestureArea) {
-    return getContent(session.lastDump?.tree ?? (await dumpUI(session)).elements, area)
+    return getContent(getLastUITree(session) ?? (await dumpUI(session)).elements, area)
 }
 
 /**

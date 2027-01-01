@@ -211,9 +211,16 @@ function maskParams (params: Record<string, unknown>) {
 /**
  * A result as the log shows it: the image of `device.screenshot` (`data`,
  * some 100 kB to 1 MB) is cut to its first 61 characters, as the
- * `webdriver` package logs a screenshot.
+ * `webdriver` package logs a screenshot. The raw UI tree of `device.dump.ui`
+ * (`rawData`, 40 to 300 kB for every look at the screen for XPath) is left
+ * out: the UI tree of the same look is in the log.
  */
 export function shortenResult (result: unknown) {
+    if (typeof result === 'object' && result !== null && 'rawData' in result && result.rawData) {
+        const { rawData } = result
+        const size = (typeof rawData === 'string' ? rawData : JSON.stringify(rawData)).length
+        return { ...result, rawData: `<the raw UI tree, ${size} characters>` }
+    }
     if (typeof result === 'object' && result !== null && 'data' in result && typeof result.data === 'string' && result.data.length > 64) {
         return { ...result, data: `${result.data.slice(0, 61)}...` }
     }

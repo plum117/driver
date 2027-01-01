@@ -6,6 +6,7 @@ import { isElementDisplayed } from '../../../src/commands/element/isElementDispl
 import { findElement } from '../../../src/commands/browser/findElement.js'
 import { findElementFromElement } from '../../../src/commands/element/findElementFromElement.js'
 import { ANDROID_DEVICE, IOS_DEVICE, ServerError, getRequests, mockServer } from '../../__fixtures__/server.js'
+import { forgetScreen } from '../../../src/screen.js'
 import { createSession, findElementId } from '../../__fixtures__/session.js'
 
 vi.mock('@wdio/logger', () => import(path.join(process.cwd(), 'tests', '__mocks__', '@wdio/logger')))
@@ -456,6 +457,8 @@ describe('scrollIntoView', () => {
             const browser = {
                 swipe: vi.fn(async ({ direction }: { direction: string }) => {
                     swipes.push(direction)
+                    // as every action of the driver
+                    forgetScreen(session)
                     const distance = moves.shift() ?? 800
                     const step = { up: [0, -distance], down: [0, distance], left: [-distance, 0], right: [distance, 0] }[direction]!
                     rect.x += step[0]

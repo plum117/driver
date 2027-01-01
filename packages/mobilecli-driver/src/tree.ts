@@ -73,6 +73,11 @@ export interface DumpResult {
 
 export type Strategy = typeof SUPPORTED_STRATEGIES[number]
 
+/**
+ * a strategy that matches one element at a time, by its own fields
+ */
+export type TreeStrategy = Exclude<Strategy, 'xpath'>
+
 type Matcher = (node: TreeNode, value: string) => boolean
 
 /**
@@ -90,7 +95,7 @@ const matchesIOSName: Matcher = (node, value) => (
  * mean what they mean in Appium, so that a selector finds the same element
  * with both.
  */
-const MATCHERS: Record<'ios' | 'android', Record<Strategy, Matcher>> = {
+const MATCHERS: Record<'ios' | 'android', Record<TreeStrategy, Matcher>> = {
     ios: {
         'accessibility id': matchesIOSName,
         id: matchesIOSName,
@@ -164,7 +169,7 @@ export function toTreeSelector (using: string, value: string, platform: string):
  * @param using     selector strategy
  * @param value     selector
  */
-export function findNodes (nodes: TreeNode[], platform: string, using: Strategy, value: string): TreeNode[] {
+export function findNodes (nodes: TreeNode[], platform: string, using: TreeStrategy, value: string): TreeNode[] {
     const matches = MATCHERS[platform === 'android' ? 'android' : 'ios'][using]
     const found: TreeNode[] = []
     const visit = (node: TreeNode) => {

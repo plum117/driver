@@ -40,9 +40,10 @@ export const PLATFORM_NAMES: Record<string, string> = {
 
 /**
  * The selector strategies that the driver can match in the UI tree of
- * mobilecli. mobilecli has no element search of its own.
+ * mobilecli. mobilecli has no element search of its own. `xpath` is matched
+ * in the full tree, see `fullTree.ts`.
  */
-export const SUPPORTED_STRATEGIES = ['accessibility id', 'id', 'class name'] as const
+export const SUPPORTED_STRATEGIES = ['accessibility id', 'id', 'class name', 'xpath'] as const
 
 /**
  * What a user can change with the capability `mobilecli:options`, and what

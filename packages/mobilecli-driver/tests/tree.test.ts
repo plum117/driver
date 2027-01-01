@@ -10,7 +10,7 @@ describe('isSupportedStrategy', () => {
         expect(isSupportedStrategy('accessibility id')).toBe(true)
         expect(isSupportedStrategy('id')).toBe(true)
         expect(isSupportedStrategy('class name')).toBe(true)
-        expect(isSupportedStrategy('xpath')).toBe(false)
+        expect(isSupportedStrategy('xpath')).toBe(true)
         expect(isSupportedStrategy('css selector')).toBe(false)
         expect(isSupportedStrategy('-ios predicate string')).toBe(false)
     })
@@ -50,8 +50,12 @@ describe('toTreeSelector', () => {
         expect(toTreeSelector('css selector', css, 'ios')).toBeUndefined()
     })
 
+    it('takes XPath as it is', () => {
+        expect(toTreeSelector('xpath', '//android.widget.Button', 'android')).toEqual({ using: 'xpath', value: '//android.widget.Button' })
+        expect(toTreeSelector('xpath', '//XCUIElementTypeButton', 'ios')).toEqual({ using: 'xpath', value: '//XCUIElementTypeButton' })
+    })
+
     it('does not take other strategies', () => {
-        expect(toTreeSelector('xpath', '//android.widget.Button', 'android')).toBeUndefined()
         expect(toTreeSelector('-ios predicate string', 'label == "Login"', 'ios')).toBeUndefined()
     })
 })

@@ -222,6 +222,7 @@ export async function scrollIntoView (session: Session, element: ScrollElement, 
         looked = firstLook && (askedBefore || !session.unsupportedMethods?.has(SCROLL_UNTIL))
     }
 
+    let beforeLast: string | undefined
     for (let scrolls = 0; scrolls < maxScrolls; scrolls++) {
         if ((scrolls > 0 || !looked) && await isDisplayed(element)) {
             return
@@ -233,6 +234,13 @@ export async function scrollIntoView (session: Session, element: ScrollElement, 
             break
         }
         const before = stopAtEnd ? getLastLook(session) : undefined
+        // For an element of XPath the look before a swipe is one of the full
+        // tree and the look after it one of the UI tree, which never are the
+        // same: there the looks before two swipes tell.
+        if (before !== undefined && before === beforeLast) {
+            break
+        }
+        beforeLast = before
         await browser.swipe({
             direction: await getDirectionToReveal(session, element) ?? direction,
             ...(duration ? { duration } : {}),
@@ -270,7 +278,8 @@ function getNotFoundMessage (session: Session, { swipes, outOfTime }: ScrollProg
  * is only the position in the dump.
  */
 function getLastLook (session: Session) {
-    return session.lastDump && JSON.stringify(session.lastDump.tree, (key, value) => key === 'ref' ? undefined : value)
+    return session.lastDump && (session.lastDump.fullOnly ? 'full:' : 'ui:') +
+        JSON.stringify(session.lastDump.tree, (key, value) => key === 'ref' ? undefined : value)
 }
 
 /**
@@ -416,7 +425,14 @@ function getQuery (session: Session, { elementId, index }: ScrollElement): Eleme
      * swipe loop scrolls to such an element, which finds it below its
      * parent in every look.
      */
-    return query?.parent ? undefined : query
+    if (query?.parent) {
+        return undefined
+    }
+    /**
+     * Neither does mobilecli know XPath, or the elements that only the
+     * full tree has: the swipe loop finds those in every look too.
+     */
+    return query?.using === 'xpath' || query?.full ? undefined : query
 }
 
 /**

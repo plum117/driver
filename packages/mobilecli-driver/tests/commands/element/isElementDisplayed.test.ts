@@ -2,13 +2,16 @@ import path from 'node:path'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
 import { isElementDisplayed } from '../../../src/commands/element/isElementDisplayed.js'
+import { isElementEnabled } from '../../../src/commands/element/isElementEnabled.js'
+import { dumpUI, forgetScreen } from '../../../src/screen.js'
 import { ANDROID_DEVICE, IOS_DEVICE, mockServer } from '../../__fixtures__/server.js'
 import { IOS_TREE } from '../../__fixtures__/trees.js'
-import { INPUT, createSession, findElementId, getMethods, mockScreen } from '../../__fixtures__/session.js'
+import { INPUT, createSession, findElementId, getMethods, mockScreen, passTime } from '../../__fixtures__/session.js'
 
 vi.mock('@wdio/logger', () => import(path.join(process.cwd(), 'tests', '__mocks__', '@wdio/logger')))
 
 afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
     vi.unstubAllGlobals()
 })
@@ -22,6 +25,79 @@ describe('isElementDisplayed', () => {
 
         expect(await isElementDisplayed(session, general)).toBe(true)
         expect(getMethods(fetchMock)).toEqual(['dump.ui'])
+    })
+
+    describe('without a look of its own where the driver just looked', () => {
+        const GENERAL = 'com.apple.settings.general'
+
+        it('uses what the find saw right before, as in waitForDisplayed() of WebdriverIO: one look for both', async () => {
+            const session = createSession()
+            const { fetchMock } = mockScreen(IOS_TREE)
+            const general = await findElementId(session, 'accessibility id', GENERAL, { justNow: true })
+
+            expect(await isElementDisplayed(session, general)).toBe(true)
+            expect(await isElementEnabled(session, general)).toBe(true)
+            expect(getMethods(fetchMock)).toEqual(['dump.ui'])
+        })
+
+        it('looks itself once that is older than screenFreshTime, so a wait sees the screen change', async () => {
+            const session = createSession()
+            const { screen, fetchMock } = mockScreen(IOS_TREE)
+            const general = await findElementId(session, 'accessibility id', GENERAL, { justNow: true })
+            screen.tree = [IOS_TREE[0]]
+
+            expect(await isElementDisplayed(session, general)).toBe(true)
+            passTime(session.settings.screenFreshTime)
+            expect(await isElementDisplayed(session, general)).toBe(false)
+            expect(getMethods(fetchMock)).toEqual(['dump.ui', 'dump.ui'])
+        })
+
+        it('always looks itself with a screenFreshTime of 0', async () => {
+            const session = createSession()
+            session.settings = { ...session.settings, screenFreshTime: 0 }
+            const { fetchMock } = mockScreen(IOS_TREE)
+            const general = await findElementId(session, 'accessibility id', GENERAL, { justNow: true })
+
+            expect(await isElementDisplayed(session, general)).toBe(true)
+            expect(getMethods(fetchMock)).toEqual(['dump.ui', 'dump.ui'])
+        })
+
+        it('looks itself after an action, which forgets what the driver saw', async () => {
+            const session = createSession()
+            const { fetchMock } = mockScreen(IOS_TREE)
+            const general = await findElementId(session, 'accessibility id', GENERAL, { justNow: true })
+            forgetScreen(session)
+
+            expect(await isElementDisplayed(session, general)).toBe(true)
+            expect(getMethods(fetchMock)).toEqual(['dump.ui', 'dump.ui'])
+        })
+
+        it('finds the element in the last look, as the one at the end of a swipe, also when it is not in it', async () => {
+            const session = createSession()
+            const { screen, fetchMock } = mockScreen(IOS_TREE)
+            const general = await findElementId(session, 'accessibility id', GENERAL)
+            const accessibility = await findElementId(session, 'accessibility id', 'com.apple.settings.accessibility')
+            const without = (nodes: typeof IOS_TREE): typeof IOS_TREE => nodes
+                .filter(({ identifier }) => identifier !== 'com.apple.settings.accessibility')
+                .map((node) => ({ ...node, ...(node.children ? { children: without(node.children) } : {}) }))
+            screen.tree = without(IOS_TREE)
+            fetchMock.mockClear()
+            await dumpUI(session)
+
+            expect(await isElementDisplayed(session, general)).toBe(true)
+            expect(await isElementDisplayed(session, accessibility)).toBe(false)
+            // and what was seen of it before is forgotten
+            expect(session.elements.getObservation(accessibility, Infinity)).toBeUndefined()
+            expect(getMethods(fetchMock)).toEqual(['dump.ui'])
+        })
+
+        it('fails for an id that is not of this session, also with a last look', async () => {
+            const session = createSession()
+            mockScreen(IOS_TREE)
+            await dumpUI(session)
+
+            await expect(isElementDisplayed(session, 'nope')).rejects.toThrow(expect.objectContaining({ name: 'no such element' }))
+        })
     })
 
     it('says that an element without a size is not displayed', async () => {

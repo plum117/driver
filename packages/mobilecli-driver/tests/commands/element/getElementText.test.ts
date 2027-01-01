@@ -5,11 +5,12 @@ import { getElementText } from '../../../src/commands/element/getElementText.js'
 import { isElementDisplayed } from '../../../src/commands/element/isElementDisplayed.js'
 import { ANDROID_DEVICE } from '../../__fixtures__/server.js'
 import { ANDROID_TREE, IOS_TREE } from '../../__fixtures__/trees.js'
-import { NO_WAIT, createSession, findElementId, mockScreen } from '../../__fixtures__/session.js'
+import { NO_WAIT, createSession, findElementId, mockScreen, passTime } from '../../__fixtures__/session.js'
 
 vi.mock('@wdio/logger', () => import(path.join(process.cwd(), 'tests', '__mocks__', '@wdio/logger')))
 
 afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
     vi.unstubAllGlobals()
 })
@@ -21,6 +22,7 @@ describe('getElementText', () => {
         const general = await findElementId(session, 'accessibility id', 'General', { justNow: true })
 
         screen.tree = [IOS_TREE[0]]
+        passTime()
         expect(await isElementDisplayed(session, general)).toBe(false)
 
         await expect(getElementText(session, general)).rejects.toThrow('no matching element found')

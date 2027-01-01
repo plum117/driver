@@ -71,6 +71,6 @@ See [Settings](./configuration.md#settings) for every setting of `mobilecli:opti
 ## What else changes
 
 - **Configuration.** The device, the app and the timeouts go in `wdio.conf.ts`, see [Configuration](./configuration.md). The app of `mobilecli:app` is installed and started when the session starts.
-- **Selectors.** Use `~` for an accessibility id, `id=` for an id, or a class name such as `android.webkit.WebView` (`getByType('android.webkit.WebView')` in Mobilewright), see [Selectors](./writing-tests.md#selectors).
+- **Selectors.** Use `~` for an accessibility id, `id=` for an id, a class name such as `android.webkit.WebView` (`getByType('android.webkit.WebView')` in Mobilewright), or XPath, which Mobilewright does not have, see [Selectors](./writing-tests.md#selectors).
 - **Devices.** Only local devices are supported. Support for device clouds is in progress.
 - **The rest of WebdriverIO.** The [testrunner](https://webdriver.io/docs/testrunner), [page objects](https://webdriver.io/docs/pageobjects) and [retries](https://webdriver.io/docs/retry) work as with any other protocol.

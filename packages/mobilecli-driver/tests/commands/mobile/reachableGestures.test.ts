@@ -156,7 +156,7 @@ describe('a drag from one element to another that is scrolled away on iOS', () =
 
         // the same calls as before the source was read again: it comes from the last look of the target's wait
         expect(getMethods(fetchMock)).toEqual([
-            'dump.ui', 'dump.ui', 'dump.ui', 'dump.ui', 'dump.ui', 'dump.ui', 'dump.ui',
+            'dump.ui', 'dump.ui', 'dump.ui', 'dump.ui', 'dump.ui', 'dump.ui',
             'io.scrollUntil', 'dump.ui', 'dump.ui', 'io.gesture'
         ])
         const actions = getActions(fetchMock)

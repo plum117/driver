@@ -96,13 +96,13 @@ export const SUPPORTED_COMMANDS: readonly SupportedCommand[] = [
         scope: 'browser',
         command: '$',
         usage: '$(selector)',
-        note: 'Accessibility id (`~`), id (`id=`), class name (`android.widget.Button`) and a class sent as a css selector (`android.webkit.WebView`), see [Selectors](/docs/mobile-testing/mobilecli/writing-tests#selectors).'
+        note: 'Accessibility id (`~`), id (`id=`), class name (`android.widget.Button`), a class sent as a css selector (`android.webkit.WebView`) and XPath, see [Selectors](/docs/mobile-testing/mobilecli/writing-tests#selectors).'
     },
     {
         scope: 'browser',
         command: '$$',
         usage: '$$(selector)',
-        note: 'Accessibility id (`~`), id (`id=`), class name (`android.widget.Button`) and a class sent as a css selector (`android.webkit.WebView`), see [Selectors](/docs/mobile-testing/mobilecli/writing-tests#selectors).'
+        note: 'Accessibility id (`~`), id (`id=`), class name (`android.widget.Button`), a class sent as a css selector (`android.webkit.WebView`) and XPath, see [Selectors](/docs/mobile-testing/mobilecli/writing-tests#selectors).'
     },
     {
         scope: 'element',

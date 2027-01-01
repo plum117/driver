@@ -1,4 +1,4 @@
-import { getNode, isOnScreen } from '../../screen.js'
+import { peekNode, isOnScreen } from '../../screen.js'
 import { isNodeVisible } from '../../tree.js'
 import type { Session } from '../../types.js'
 
@@ -13,10 +13,11 @@ import type { Session } from '../../types.js'
  * its `scrollIntoViewIfNeeded()` has a check of its own. On Android these
  * elements are not in the tree.
  * Mobilewright: `locator.isVisible()`, and `waitFor()` with the state
- * `visible` or `hidden`. mobilecli: `device.dump.ui`, and `device.info` if
- * the size of the screen matters
+ * `visible` or `hidden`. mobilecli: `device.dump.ui`, unless the driver
+ * looked at the screen at most `screenFreshTime` ago, see `peekNode`, and
+ * `device.info` if the size of the screen matters
  */
 export async function isElementDisplayed (session: Session, elementId: string) {
-    const node = await getNode(session, elementId)
+    const node = await peekNode(session, elementId)
     return node !== null && isNodeVisible(node) && isOnScreen(session, node)
 }

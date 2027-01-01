@@ -105,6 +105,11 @@ export interface ScreenDump {
      * whether it showed a screen that holds still, see `waitForStillScreen`
      */
     still?: boolean
+    /**
+     * Whether `tree` is the full tree of the device and the look has no
+     * UI tree of mobilecli: a look for XPath only, see `dumpUI`.
+     */
+    fullOnly?: boolean
 }
 
 /**

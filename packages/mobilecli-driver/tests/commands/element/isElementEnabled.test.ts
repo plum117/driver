@@ -3,11 +3,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 
 import { isElementEnabled } from '../../../src/commands/element/isElementEnabled.js'
 import { IOS_TREE } from '../../__fixtures__/trees.js'
-import { createSession, findElementId, getMethods, mockScreen } from '../../__fixtures__/session.js'
+import { createSession, findElementId, getMethods, mockScreen, passTime } from '../../__fixtures__/session.js'
 
 vi.mock('@wdio/logger', () => import(path.join(process.cwd(), 'tests', '__mocks__', '@wdio/logger')))
 
 afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
     vi.unstubAllGlobals()
 })
@@ -25,6 +26,7 @@ describe('isElementEnabled', () => {
         const tree = structuredClone(IOS_TREE)
         tree[1].children![0].enabled = false
         screen.tree = tree
+        passTime()
         expect(await isElementEnabled(session, general)).toBe(false)
     })
 

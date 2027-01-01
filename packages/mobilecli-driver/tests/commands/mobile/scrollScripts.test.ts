@@ -9,11 +9,12 @@ import {
 } from '../../../src/commands/mobile/scrollScripts.js'
 import type { TreeNode } from '../../../src/tree.js'
 import { ANDROID_DEVICE, IOS_DEVICE, getRequests, mockServer } from '../../__fixtures__/server.js'
-import { createSession, findElementId } from '../../__fixtures__/session.js'
+import { createSession, findElementId, passTime } from '../../__fixtures__/session.js'
 
 vi.mock('@wdio/logger', () => import(path.join(process.cwd(), 'tests', '__mocks__', '@wdio/logger')))
 
 afterEach(() => {
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
 })
 
@@ -224,6 +225,7 @@ describe('mobile: scrollToElement of XCUITest', () => {
         expect(getActions(fetchMock)).toEqual([])
 
         mockScreen(IOS_DEVICE, () => iosScreen(), { scrollUntil: () => ({ found: false, scrolls: 10 }) })
+        passTime()
         await expect(mobileScrollToElement(session, { elementId })).rejects.toThrow('"mobile: scrollToElement" did not bring the element onto the screen in 10 swipes')
         await expect(mobileScrollToElement(session, {})).rejects.toThrow('"mobile: scrollToElement" needs an elementId')
     })
