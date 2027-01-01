@@ -44,12 +44,12 @@
     "docs:generate": "pnpm run build && node scripts/generate-docs.mjs"
   },
   "dependencies": {
-    "@wdio/logger": "^10.2.0",
-    "@wdio/protocols": "^10.2.0",
-    "@wdio/types": "^10.2.0",
-    "@wdio/utils": "^10.2.0",
+    "@wdio/logger": "^10.3.0",
+    "@wdio/protocols": "^10.3.0",
+    "@wdio/types": "^10.3.0",
+    "@wdio/utils": "^10.3.0",
     "fontoxpath": "^3.34.0",
-    "webdriver": "^10.2.0",
+    "webdriver": "^10.3.0",
     "xpath": "^0.1.0"
   },
   "publishConfig": {
